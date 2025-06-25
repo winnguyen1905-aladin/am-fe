@@ -49,7 +49,7 @@ const AdminLayout: React.FC = () => {
     }
   }, [theme]);
 
-  const handleLogout: React.FC = () => {
+  const handleLogout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
     navigate("/auth/login");
@@ -109,7 +109,9 @@ const AdminLayout: React.FC = () => {
                 <div className="h-8 w-8 rounded-full bg-blue-500 flex items-center justify-center text-white">
                   {user?.name?.charAt(0) || "A"}
                 </div>
-                <span className="ml-2 font-medium hidden lg:block">{user?.name || "User"}</span>
+                <span className="ml-2 font-medium hidden lg:block">
+                  {user?.name || "User"}
+                </span>
               </button>
 
               {profileMenuOpen && (
@@ -132,11 +134,19 @@ const AdminLayout: React.FC = () => {
                     <span>Logout</span>
                   </button>
                   <button
-                    onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                    onClick={() =>
+                      setTheme(theme === "light" ? "dark" : "light")
+                    }
                     className="flex w-full items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    {theme === "light" ? <FaMoon className="mr-2" /> : <FaSun className="mr-2" />}
-                    <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                    {theme === "light" ? (
+                      <FaMoon className="mr-2" />
+                    ) : (
+                      <FaSun className="mr-2" />
+                    )}
+                    <span>
+                      {theme === "light" ? "Dark Mode" : "Light Mode"}
+                    </span>
                   </button>
                 </div>
               )}
@@ -145,17 +155,27 @@ const AdminLayout: React.FC = () => {
         </div>
 
         {/* Sidebar */}
-        <aside className={`${isMobileOpen ? "translate-x-0" : "-translate-x-full"} 
+        <aside
+          className={`${isMobileOpen ? "translate-x-0" : "-translate-x-full"} 
         md:translate-x-0 fixed md:relative z-50 transition-all duration-300 
-        ${isCollapsed ? "w-20" : "w-64"} bg-white dark:bg-slate-800 shadow-lg`}>
+        ${isCollapsed ? "w-20" : "w-64"} bg-white dark:bg-slate-800 shadow-lg`}
+        >
           <div className="flex flex-col h-full">
             {/* Profile Section */}
             <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
               <div>
-                <h2 className={`text-xl font-bold text-gray-800 dark:text-white ${isCollapsed ? "hidden" : "block"}`}>
+                <h2
+                  className={`text-xl font-bold text-gray-800 dark:text-white ${
+                    isCollapsed ? "hidden" : "block"
+                  }`}
+                >
                   Admin Panel
                 </h2>
-                <p className={`text-sm text-gray-600 dark:text-gray-300 mt-1 ${isCollapsed ? "hidden" : "block"}`}>
+                <p
+                  className={`text-sm text-gray-600 dark:text-gray-300 mt-1 ${
+                    isCollapsed ? "hidden" : "block"
+                  }`}
+                >
                   {user?.name || "Administrator"}
                 </p>
               </div>
@@ -163,7 +183,11 @@ const AdminLayout: React.FC = () => {
                 onClick={toggleSidebar}
                 className="hidden md:block text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white"
               >
-                {isCollapsed ? <FaBars className="w-5 h-5" /> : <FaTimes className="w-5 h-5" />}
+                {isCollapsed ? (
+                  <FaBars className="w-5 h-5" />
+                ) : (
+                  <FaTimes className="w-5 h-5" />
+                )}
               </button>
             </div>
 
@@ -175,14 +199,17 @@ const AdminLayout: React.FC = () => {
                     <NavLink
                       to={item.path}
                       className={({ isActive }) =>
-                        `flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
-                          ? "bg-primary-500 text-white"
-                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"
+                        `flex items-center px-4 py-3 rounded-lg transition-colors ${
+                          isActive
+                            ? "bg-primary-500 text-white"
+                            : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"
                         }`
                       }
                     >
                       <span className="text-lg">{item.icon}</span>
-                      {!isCollapsed && <span className="ml-3">{item.label}</span>}
+                      {!isCollapsed && (
+                        <span className="ml-3">{item.label}</span>
+                      )}
                     </NavLink>
                   </li>
                 ))}
@@ -222,7 +249,9 @@ const AdminLayout: React.FC = () => {
         {/* Main Content */}
         <main className="flex-1 overflow-auto mt-16 md:mt-0">
           <div className="md:hidden flex items-center justify-between p-4 bg-white dark:bg-slate-800 shadow-md">
-            <h1 className="text-xl font-bold text-gray-800 dark:text-white">Admin Panel</h1>
+            <h1 className="text-xl font-bold text-gray-800 dark:text-white">
+              Admin Panel
+            </h1>
             <div className="flex items-center space-x-3">
               <NotificationDropdown />
               <button
@@ -251,11 +280,19 @@ const AdminLayout: React.FC = () => {
                     <span>Logout</span>
                   </button>
                   <button
-                    onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                    onClick={() =>
+                      setTheme(theme === "light" ? "dark" : "light")
+                    }
                     className="flex w-full items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
-                    {theme === "light" ? <FaMoon className="mr-2" /> : <FaSun className="mr-2" />}
-                    <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                    {theme === "light" ? (
+                      <FaMoon className="mr-2" />
+                    ) : (
+                      <FaSun className="mr-2" />
+                    )}
+                    <span>
+                      {theme === "light" ? "Dark Mode" : "Light Mode"}
+                    </span>
                   </button>
                 </div>
               )}

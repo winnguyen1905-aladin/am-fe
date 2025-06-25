@@ -1,6 +1,7 @@
 import React from 'react';
 import { PieChart as RechartsPieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
+import { Box } from '../ActivityStatisticsModal';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#8dd1e1'];
 
@@ -27,7 +28,7 @@ interface PieChartProps {
 const CustomTooltip: React.FC<TooltipProps> = ({ active, payload }) => {
   if (active && payload && payload.length) {
     return (
-      <Box sx={{ bgcolor: 'background.paper', p: 2, border: '1px solid #ccc', borderRadius: 1 }}>
+      <Box className="bg-white p-2 border border-gray-300 rounded">
         <Typography variant="body2">{`${payload[0].name}: ${payload[0].value}`}</Typography>
         {payload[0].payload.percentage && (
           <Typography variant="body2">{`(${payload[0].payload.percentage.toFixed(2)}%)`}</Typography>
@@ -49,8 +50,8 @@ const PieChart: React.FC<PieChartProps> = ({ data, title, dataKey = 'value', nam
   }));
 
   return (
-    <Box sx={{ width: '100%', height: 300, mt: 2 }}>
-      <Typography variant="h6" align="center" gutterBottom>
+    <Box className="w-full h-[300px] mt-2">
+      <Typography variant="h6" className="text-center mb-2">
         {title}
       </Typography>
       <ResponsiveContainer width="100%" height="100%">

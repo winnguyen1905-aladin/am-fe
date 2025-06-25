@@ -8,7 +8,6 @@ import {
   Typography,
   Grid,
   Paper,
-  Box,
   Divider,
   Chip,
   CircularProgress,
@@ -44,20 +43,125 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts";
-import { FilterAlt, Refresh, Timeline, CompareArrows, Feedback, Analytics, TrendingUp, Lightbulb } from "@mui/icons-material";
+import {
+  FilterAlt,
+  Refresh,
+  Timeline,
+  CompareArrows,
+  Feedback,
+  Analytics,
+  TrendingUp,
+  Lightbulb,
+} from "@mui/icons-material";
 import { format, subMonths, startOfMonth, endOfMonth } from "date-fns";
 import activityStatisticsService from "../../services/activityStatisticsService";
 
-const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityId }) => {
+// -----------------------------------------------------------------------------
+// Tailwind replacement for MUI's Box component
+// -----------------------------------------------------------------------------
+interface BoxProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Optional inline style converted from MUI's sx prop */
+  sx?: React.CSSProperties;
+  /** Shorthand props occasionally used with MUI Box */
+  display?: React.CSSProperties["display"];
+  gap?: string | number;
+  alignItems?: React.CSSProperties["alignItems"];
+  justifyContent?: React.CSSProperties["justifyContent"];
+  /** Allow rendering as a different HTML element */
+  component?: keyof JSX.IntrinsicElements | React.JSXElementConstructor<any>;
+}
+
+// A very small wrapper around a div that understands a subset of MUI Box props.
+// This lets the rest of the file continue to work while removing the dependency
+// on @mui/material/Box. Any advanced styling should be migrated to proper
+// Tailwind classes when convenient.
+export const Box: React.FC<BoxProps> = ({
+  sx,
+  display,
+  gap,
+  alignItems,
+  justifyContent,
+  component,
+  className = "",
+  style,
+  children,
+  ...rest
+}) => {
+  const mergedStyle: React.CSSProperties = { ...(style || {}), ...(sx || {}) };
+
+  if (display) mergedStyle.display = display;
+  if (gap !== undefined) {
+    mergedStyle.gap =
+      typeof gap === "number" ? `${gap * 0.25}rem` : (gap as any);
+  }
+  if (alignItems) mergedStyle.alignItems = alignItems;
+  if (justifyContent) mergedStyle.justifyContent = justifyContent;
+
+  const Component: any = component || "div";
+
+  return (
+    <Component style={mergedStyle} className={className} {...rest}>
+      {children}
+    </Component>
+  );
+};
+// -----------------------------------------------------------------------------
+
+const DialogHeader = ({
+  activityName,
+  onClose,
+}: {
+  activityName?: string;
+  onClose: () => void;
+}) => (
+  <div className="flex justify-between items-center">
+    <div>
+      <Typography variant="h5" component="div" fontWeight="bold">
+        Activity Analysis
+        {activityName && (
+          <Typography variant="subtitle1" color="text.secondary">
+            {activityName}
+          </Typography>
+        )}
+      </Typography>
+    </div>
+    <div>
+      <Button
+        variant="outlined"
+        size="small"
+        onClick={onClose}
+        sx={{ minWidth: "auto", p: 1 }}
+      >
+        Close
+      </Button>
+    </div>
+  </div>
+);
+
+const ActivityStatisticsModal = ({
+  open,
+  onClose,
+  statistics,
+  loading,
+  activityId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  statistics: any;
+  loading: boolean;
+  activityId: number;
+}) => {
   const [activeTab, setActiveTab] = useState<number>(0);
   const [timeRangeStats, setTimeRangeStats] = useState<any>(null);
   const [trendData, setTrendData] = useState<any>(null);
   const [timeRangeLoading, setTimeRangeLoading] = useState<boolean>(false);
   const [trendLoading, setTrendLoading] = useState<boolean>(false);
-  const [startDate, setStartDate] = useState(subMonths(new Date(), 3));
-  const [endDate, setEndDate] = useState(new Date());
+  const [startDate, setStartDate] = useState<Date | null>(
+    subMonths(new Date(), 3)
+  );
+  const [endDate, setEndDate] = useState<Date | null>(new Date());
 
   // New state for advanced analysis features
   const [feedbackAnalysis, setFeedbackAnalysis] = useState<any>(null);
@@ -67,8 +171,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
   const [timeSeriesData, setTimeSeriesData] = useState<any>(null);
   const [timeSeriesLoading, setTimeSeriesLoading] = useState<boolean>(false);
   const [effectivenessMetrics, setEffectivenessMetrics] = useState<any>(null);
-  const [effectivenessLoading, setEffectivenessLoading] = useState<boolean>(false);
-  const [improvementRecommendations, setImprovementRecommendations] = useState<any>(null);
+  const [effectivenessLoading, setEffectivenessLoading] =
+    useState<boolean>(false);
+  const [improvementRecommendations, setImprovementRecommendations] =
+    useState<any>(null);
   const [improvementLoading, setImprovementLoading] = useState<boolean>(false);
   const [estimatedCost, setEstimatedCost] = useState<number>(1000);
   const [estimatedValue, setEstimatedValue] = useState<number>(2000);
@@ -126,7 +232,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setFeedbackLoading(true);
     try {
-      const data = await activityStatisticsService.getFeedbackAnalysis(activityId);
+      const data = await activityStatisticsService.getFeedbackAnalysis(
+        activityId
+      );
       setFeedbackAnalysis(data);
     } catch (error) {
       console.error("Failed to fetch feedback analysis", error);
@@ -141,7 +249,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setComparativeLoading(true);
     try {
-      const data = await activityStatisticsService.getComparativeAnalysis(activityId);
+      const data = await activityStatisticsService.getComparativeAnalysis(
+        activityId
+      );
       setComparativeAnalysis(data);
     } catch (error) {
       console.error("Failed to fetch comparative analysis", error);
@@ -156,7 +266,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setTimeSeriesLoading(true);
     try {
-      const data = await activityStatisticsService.getTimeSeriesData(activityId);
+      const data = await activityStatisticsService.getTimeSeriesData(
+        activityId
+      );
       setTimeSeriesData(data);
     } catch (error) {
       console.error("Failed to fetch time series data", error);
@@ -190,7 +302,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setImprovementLoading(true);
     try {
-      const data = await activityStatisticsService.getImprovementRecommendations(activityId);
+      const data =
+        await activityStatisticsService.getImprovementRecommendations(
+          activityId
+        );
       setImprovementRecommendations(data);
     } catch (error) {
       console.error("Failed to fetch improvement recommendations", error);
@@ -200,7 +315,7 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
   };
 
   // Handle recalculating effectiveness metrics with new cost/value
-  const handleRecalculateEffectiveness: React.FC = () => {
+  const handleRecalculateEffectiveness = () => {
     fetchEffectivenessMetrics();
   };
 
@@ -210,11 +325,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setTimeRangeLoading(true);
     try {
-      const data = await activityStatisticsService.getActivityStatisticsByTimeRange(
-        activityId,
-        startDate,
-        endDate
-      );
+      const data =
+        await activityStatisticsService.getActivityStatisticsByTimeRange(
+          activityId,
+          startDate as Date,
+          endDate as Date
+        );
       setTimeRangeStats(data);
     } catch (error) {
       console.error("Failed to fetch time range statistics", error);
@@ -229,7 +345,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
     setTrendLoading(true);
     try {
-      const data = await activityStatisticsService.getParticipationTrend(activityId);
+      const data = await activityStatisticsService.getParticipationTrend(
+        activityId
+      );
       setTrendData(data);
     } catch (error) {
       console.error("Failed to fetch participation trend", error);
@@ -239,32 +357,32 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
   };
 
   // Handle tab change
-  const handleTabChange = (event, newValue) => {
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
   };
 
   // Apply custom date range
-  const handleApplyDateRange: React.FC = () => {
+  const handleApplyDateRange = () => {
     fetchTimeRangeData();
   };
 
   // Set predefined date ranges
-  const handlePredefinedRange: React.FC<any> = (range) => {
+  const handlePredefinedRange = (range: string) => {
     const now = new Date();
     let start;
 
     switch (range) {
-      case 'last30days':
+      case "last30days":
         start = new Date(now);
         start.setDate(now.getDate() - 30);
         break;
-      case 'last3months':
+      case "last3months":
         start = subMonths(now, 3);
         break;
-      case 'last6months':
+      case "last6months":
         start = subMonths(now, 6);
         break;
-      case 'thisMonth':
+      case "thisMonth":
         start = startOfMonth(now);
         break;
       default:
@@ -276,7 +394,7 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
   };
 
   // Format date for display
-  const formatDate: React.FC<any> = (timestamp) => {
+  const formatDate = (timestamp: number | null) => {
     if (!timestamp) return "N/A";
     return format(new Date(timestamp * 1000), "MMM dd, yyyy hh:mm a");
   };
@@ -284,26 +402,26 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
   // Convert participants by role object to array for charts
   const roleData = statistics?.participants_by_role
     ? Object.entries(statistics.participants_by_role).map(([key, value]) => ({
-      name: key.replace(/_/g, " "),
-      value,
-    }))
+        name: key.replace(/_/g, " "),
+        value,
+      }))
     : [];
 
   // Convert participants by status object to array for charts
   const statusData = statistics?.participants_by_status
     ? Object.entries(statistics.participants_by_status).map(([key, value]) => ({
-      name: key.replace(/_/g, " "),
-      value,
-    }))
+        name: key.replace(/_/g, " "),
+        value,
+      }))
     : [];
 
   // Rating distribution data
   const ratingData = statistics
     ? [
-      { name: "High Rating", value: statistics.high_rating_count },
-      { name: "Mid Rating", value: statistics.mid_rating_count },
-      { name: "Low Rating", value: statistics.low_rating_count },
-    ]
+        { name: "High Rating", value: statistics.high_rating_count },
+        { name: "Mid Rating", value: statistics.mid_rating_count },
+        { name: "Low Rating", value: statistics.low_rating_count },
+      ]
     : [];
 
   // Colors for charts
@@ -324,28 +442,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
       }}
     >
       <DialogTitle sx={{ pb: 0 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center">
-          <Box>
-            <Typography variant="h5" component="div" fontWeight="bold">
-              Activity Analysis
-              {statistics && (
-                <Typography variant="subtitle1" color="text.secondary">
-                  {statistics.activity_name}
-                </Typography>
-              )}
-            </Typography>
-          </Box>
-          <Box>
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={onClose}
-              sx={{ minWidth: 'auto', p: 1 }}
-            >
-              Close
-            </Button>
-          </Box>
-        </Box>
+        <DialogHeader
+          activityName={statistics?.activity_name}
+          onClose={onClose}
+        />
 
         <Tabs
           value={activeTab}
@@ -357,19 +457,39 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
           <Tab label="Overall Statistics" />
           <Tab label="Time Range Analysis" />
           <Tab label="Participation Trend" />
-          <Tab icon={<Feedback fontSize="small" />} iconPosition="start" label="Feedback Analysis" />
-          <Tab icon={<CompareArrows fontSize="small" />} iconPosition="start" label="Comparative" />
-          <Tab icon={<Timeline fontSize="small" />} iconPosition="start" label="Time Series" />
-          <Tab icon={<Analytics fontSize="small" />} iconPosition="start" label="Effectiveness" />
-          <Tab icon={<Lightbulb fontSize="small" />} iconPosition="start" label="Recommendations" />
+          <Tab
+            icon={<Feedback fontSize="small" />}
+            iconPosition="start"
+            label="Feedback Analysis"
+          />
+          <Tab
+            icon={<CompareArrows fontSize="small" />}
+            iconPosition="start"
+            label="Comparative"
+          />
+          <Tab
+            icon={<Timeline fontSize="small" />}
+            iconPosition="start"
+            label="Time Series"
+          />
+          <Tab
+            icon={<Analytics fontSize="small" />}
+            iconPosition="start"
+            label="Effectiveness"
+          />
+          <Tab
+            icon={<Lightbulb fontSize="small" />}
+            iconPosition="start"
+            label="Recommendations"
+          />
         </Tabs>
       </DialogTitle>
 
       <DialogContent dividers>
         {activeTab === 0 && loading ? (
-          <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+          <div className="flex justify-center items-center">
             <CircularProgress />
-          </Box>
+          </div>
         ) : activeTab === 0 && statistics ? (
           <Grid container spacing={3}>
             {/* Basic Information */}
@@ -483,7 +603,7 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         Participation Rate
                       </Typography>
                       <Typography variant="h4" color="primary">
-                        {((statistics.participation_rate * 100) || 0).toFixed(1)}%
+                        {(statistics.participation_rate * 100 || 0).toFixed(1)}%
                       </Typography>
                     </Box>
                   </Grid>
@@ -493,7 +613,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         Capacity Utilization
                       </Typography>
                       <Typography variant="h4" color="primary">
-                        {((statistics.capacity_utilization * 100) || 0).toFixed(1)}%
+                        {(statistics.capacity_utilization * 100 || 0).toFixed(
+                          1
+                        )}
+                        %
                       </Typography>
                     </Box>
                   </Grid>
@@ -523,7 +646,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
             {/* Charts Section */}
             <Grid item xs={12} md={4}>
-              <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+              <Paper
+                elevation={2}
+                sx={{ p: 3, borderRadius: 2, height: "100%" }}
+              >
                 <Typography variant="h6" gutterBottom>
                   Participants by Role
                 </Typography>
@@ -539,13 +665,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         fill="#8884d8"
                         paddingAngle={5}
                         dataKey="value"
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        label={({ name, percent }) =>
+                          `${name} ${(percent * 100).toFixed(0)}%`
+                        }
                       >
                         {roleData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value) => [`${value} participants`, 'Count']} />
+                      <Tooltip
+                        formatter={(value) => [
+                          `${value} participants`,
+                          "Count",
+                        ]}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 </Box>
@@ -553,7 +689,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Grid>
 
             <Grid item xs={12} md={4}>
-              <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+              <Paper
+                elevation={2}
+                sx={{ p: 3, borderRadius: 2, height: "100%" }}
+              >
                 <Typography variant="h6" gutterBottom>
                   Participants by Status
                 </Typography>
@@ -569,13 +708,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         fill="#8884d8"
                         paddingAngle={5}
                         dataKey="value"
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        label={({ name, percent }) =>
+                          `${name} ${(percent * 100).toFixed(0)}%`
+                        }
                       >
                         {statusData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value) => [`${value} participants`, 'Count']} />
+                      <Tooltip
+                        formatter={(value) => [
+                          `${value} participants`,
+                          "Count",
+                        ]}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 </Box>
@@ -583,7 +732,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Grid>
 
             <Grid item xs={12} md={4}>
-              <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+              <Paper
+                elevation={2}
+                sx={{ p: 3, borderRadius: 2, height: "100%" }}
+              >
                 <Typography variant="h6" gutterBottom>
                   Feedback Rating Distribution
                 </Typography>
@@ -598,7 +750,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                       <Tooltip />
                       <Bar dataKey="value" fill="#8884d8">
                         {ratingData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={COLORS[index % COLORS.length]}
+                          />
                         ))}
                       </Bar>
                     </BarChart>
@@ -613,8 +768,15 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 <Typography variant="h6" gutterBottom>
                   Top Participants
                 </Typography>
-                <TableContainer component={Paper} elevation={0} variant="outlined">
-                  <Table sx={{ minWidth: 650 }} aria-label="top participants table">
+                <TableContainer
+                  component={Paper}
+                  elevation={0}
+                  variant="outlined"
+                >
+                  <Table
+                    sx={{ minWidth: 650 }}
+                    aria-label="top participants table"
+                  >
                     <TableHead>
                       <TableRow>
                         <TableCell>Name</TableCell>
@@ -624,10 +786,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {statistics.top_participants.map((participant) => (
+                      {statistics.top_participants.map((participant: any) => (
                         <TableRow
                           key={participant.participant_id}
-                          sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                          sx={{
+                            "&:last-child td, &:last-child th": { border: 0 },
+                          }}
                         >
                           <TableCell component="th" scope="row">
                             {participant.participant_name}
@@ -636,12 +800,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             <Chip
                               label={participant.role}
                               size="small"
-                              color={participant.role === "CONTRIBUTOR" ? "success" : "primary"}
+                              color={
+                                participant.role === "CONTRIBUTOR"
+                                  ? "success"
+                                  : "primary"
+                              }
                               variant="outlined"
                             />
                           </TableCell>
-                          <TableCell>{(participant.score || 0).toFixed(1)}</TableCell>
-                          <TableCell>{participant.feedback_description}</TableCell>
+                          <TableCell>
+                            {(participant.score || 0).toFixed(1)}
+                          </TableCell>
+                          <TableCell>
+                            {participant.feedback_description}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -651,7 +823,7 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Grid>
           </Grid>
         ) : activeTab === 1 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
               <Typography variant="h6" gutterBottom>
                 Time Range Analysis
@@ -676,29 +848,29 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                   </LocalizationProvider>
                 </Grid>
                 <Grid item xs={12} md={5}>
-                  <Box display="flex" gap={1}>
+                  <div className="flex gap-1">
                     <Button
                       variant="outlined"
                       size="small"
-                      onClick={() => handlePredefinedRange('last30days')}
+                      onClick={() => handlePredefinedRange("last30days")}
                     >
                       Last 30 Days
                     </Button>
                     <Button
                       variant="outlined"
                       size="small"
-                      onClick={() => handlePredefinedRange('last3months')}
+                      onClick={() => handlePredefinedRange("last3months")}
                     >
                       Last 3 Months
                     </Button>
                     <Button
                       variant="outlined"
                       size="small"
-                      onClick={() => handlePredefinedRange('thisMonth')}
+                      onClick={() => handlePredefinedRange("thisMonth")}
                     >
                       This Month
                     </Button>
-                  </Box>
+                  </div>
                 </Grid>
                 <Grid item xs={12} md={2}>
                   <Button
@@ -714,17 +886,22 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Paper>
 
             {timeRangeLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : timeRangeStats ? (
               <Grid container spacing={3}>
                 <Grid item xs={12}>
                   <Paper elevation={2} sx={{ p: 3, borderRadius: 2 }}>
                     <Typography variant="h6" gutterBottom>
                       Time Range Metrics
-                      <Typography variant="caption" display="block" color="text.secondary">
-                        {format(startDate, 'MMM dd, yyyy')} - {format(endDate, 'MMM dd, yyyy')}
+                      <Typography
+                        variant="caption"
+                        display="block"
+                        color="text.secondary"
+                      >
+                        {format(startDate ?? new Date(), "MMM dd, yyyy")} -{" "}
+                        {format(endDate ?? new Date(), "MMM dd, yyyy")}
                       </Typography>
                     </Typography>
                     <Grid container spacing={2}>
@@ -773,17 +950,29 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 </Grid>
 
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Rating Distribution
                     </Typography>
-                    <Box sx={{ height: 250 }}>
+                    <div className="h-[250px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={[
-                            { name: "High Rating", value: timeRangeStats.high_rating_count },
-                            { name: "Mid Rating", value: timeRangeStats.mid_rating_count },
-                            { name: "Low Rating", value: timeRangeStats.low_rating_count },
+                            {
+                              name: "High Rating",
+                              value: timeRangeStats.high_rating_count,
+                            },
+                            {
+                              name: "Mid Rating",
+                              value: timeRangeStats.mid_rating_count,
+                            },
+                            {
+                              name: "Low Rating",
+                              value: timeRangeStats.low_rating_count,
+                            },
                           ]}
                           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         >
@@ -797,16 +986,19 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
-                    </Box>
+                    </div>
                   </Paper>
                 </Grid>
 
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Top Participants
                     </Typography>
-                    <TableContainer sx={{ maxHeight: 250 }}>
+                    <div className="max-h-[250px]">
                       <Table stickyHeader size="small">
                         <TableHead>
                           <TableRow>
@@ -816,36 +1008,52 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {timeRangeStats.top_participants.slice(0, 5).map((participant) => (
-                            <TableRow key={participant.participant_id}>
-                              <TableCell>{participant.participant_name}</TableCell>
-                              <TableCell>{(participant.score || 0).toFixed(1)}</TableCell>
-                              <TableCell>
-                                <Chip
-                                  label={participant.role}
-                                  size="small"
-                                  color={participant.role === "CONTRIBUTOR" ? "success" : "primary"}
-                                  variant="outlined"
-                                />
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                          {timeRangeStats.top_participants
+                            .slice(0, 5)
+                            .map((participant: any) => (
+                              <TableRow key={participant.participant_id}>
+                                <TableCell>
+                                  {participant.participant_name}
+                                </TableCell>
+                                <TableCell>
+                                  {(participant.score || 0).toFixed(1)}
+                                </TableCell>
+                                <TableCell>
+                                  <Chip
+                                    label={participant.role}
+                                    size="small"
+                                    color={
+                                      participant.role === "CONTRIBUTOR"
+                                        ? "success"
+                                        : "primary"
+                                    }
+                                    variant="outlined"
+                                  />
+                                </TableCell>
+                              </TableRow>
+                            ))}
                         </TableBody>
                       </Table>
-                    </TableContainer>
+                    </div>
                   </Paper>
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
-                <Typography>No data available for selected time range</Typography>
-              </Box>
+              <div className="flex justify-center items-center p-5">
+                <Typography>
+                  No data available for selected time range
+                </Typography>
+              </div>
             )}
-          </Box>
+          </div>
         ) : activeTab === 2 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
+              <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
+              >
                 <Typography variant="h6">
                   Participation Trend Analysis
                 </Typography>
@@ -861,9 +1069,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Paper>
 
             {trendLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : trendData ? (
               <Grid container spacing={3}>
                 {/* Participation Stats */}
@@ -909,7 +1117,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Participation Rate
                           </Typography>
                           <Typography variant="h4" color="primary">
-                            {(trendData.participation_rate * 100 || 0).toFixed(1)}%
+                            {(trendData.participation_rate * 100 || 0).toFixed(
+                              1
+                            )}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -919,15 +1130,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
                 {/* Role Distribution */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Participants by Role
                     </Typography>
-                    <Box sx={{ height: 300 }}>
+                    <div className="h-[300px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
-                            data={Object.entries(trendData.participants_by_role).map(([key, value]) => ({
+                            data={Object.entries(
+                              trendData.participants_by_role
+                            ).map(([key, value]) => ({
                               name: key.replace(/_/g, " "),
                               value,
                             }))}
@@ -938,30 +1154,42 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             fill="#8884d8"
                             paddingAngle={5}
                             dataKey="value"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            label={({ name, percent }) =>
+                              `${name} ${(percent * 100).toFixed(0)}%`
+                            }
                           >
                             <Cell fill="#0088FE" />
                             <Cell fill="#00C49F" />
                           </Pie>
-                          <Tooltip formatter={(value) => [`${value} participants`, 'Count']} />
+                          <Tooltip
+                            formatter={(value) => [
+                              `${value} participants`,
+                              "Count",
+                            ]}
+                          />
                           <Legend />
                         </PieChart>
                       </ResponsiveContainer>
-                    </Box>
+                    </div>
                   </Paper>
                 </Grid>
 
                 {/* Status Distribution */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Participants by Status
                     </Typography>
-                    <Box sx={{ height: 300 }}>
+                    <div className="h-[300px]">
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
-                            data={Object.entries(trendData.participants_by_status).map(([key, value]) => ({
+                            data={Object.entries(
+                              trendData.participants_by_status
+                            ).map(([key, value]) => ({
                               name: key.replace(/_/g, " "),
                               value,
                             }))}
@@ -972,34 +1200,39 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             fill="#8884d8"
                             paddingAngle={5}
                             dataKey="value"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            label={({ name, percent }) =>
+                              `${name} ${(percent * 100).toFixed(0)}%`
+                            }
                           >
                             <Cell fill="#8884d8" />
                             <Cell fill="#82ca9d" />
                             <Cell fill="#FFBB28" />
                             <Cell fill="#FF8042" />
                           </Pie>
-                          <Tooltip formatter={(value) => [`${value} participants`, 'Count']} />
+                          <Tooltip
+                            formatter={(value) => [
+                              `${value} participants`,
+                              "Count",
+                            ]}
+                          />
                           <Legend />
                         </PieChart>
                       </ResponsiveContainer>
-                    </Box>
+                    </div>
                   </Paper>
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
+              <div className="flex justify-center items-center p-5">
                 <Typography>No participation trend data available</Typography>
-              </Box>
+              </div>
             )}
-          </Box>
+          </div>
         ) : activeTab === 3 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
-                <Typography variant="h6">
-                  Feedback Analysis
-                </Typography>
+              <div className="flex justify-between items-center">
+                <Typography variant="h6">Feedback Analysis</Typography>
                 <Button
                   variant="outlined"
                   size="small"
@@ -1008,13 +1241,13 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 >
                   Refresh Data
                 </Button>
-              </Box>
+              </div>
             </Paper>
 
             {feedbackLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : feedbackAnalysis ? (
               <Grid container spacing={3}>
                 {/* Key Metrics */}
@@ -1070,7 +1303,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
                 {/* Rating Distribution */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Rating Distribution
                     </Typography>
@@ -1078,9 +1314,18 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
                           data={[
-                            { name: "High Rating", value: feedbackAnalysis.high_rating_count },
-                            { name: "Mid Rating", value: feedbackAnalysis.mid_rating_count },
-                            { name: "Low Rating", value: feedbackAnalysis.low_rating_count },
+                            {
+                              name: "High Rating",
+                              value: feedbackAnalysis.high_rating_count,
+                            },
+                            {
+                              name: "Mid Rating",
+                              value: feedbackAnalysis.mid_rating_count,
+                            },
+                            {
+                              name: "Low Rating",
+                              value: feedbackAnalysis.low_rating_count,
+                            },
                           ]}
                           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         >
@@ -1100,32 +1345,54 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
                 {/* Activity Status */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Activity Status
                     </Typography>
-                    <Box sx={{ mt: 2 }}>
+                    <Box className="">
                       <Grid container spacing={2}>
                         <Grid item xs={12}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="body2">Activity Status:</Typography>
+                          <Box
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
+                            <Typography variant="body2">
+                              Activity Status:
+                            </Typography>
                             <Chip
-                              label={feedbackAnalysis.activity_status.replace(/_/g, " ")}
+                              label={feedbackAnalysis.activity_status.replace(
+                                /_/g,
+                                " "
+                              )}
                               color="info"
                               size="small"
                             />
                           </Box>
                         </Grid>
                         <Grid item xs={12}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="body2">Days Before Start:</Typography>
+                          <Box
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
+                            <Typography variant="body2">
+                              Days Before Start:
+                            </Typography>
                             <Typography variant="body1" fontWeight="bold">
                               {feedbackAnalysis.days_before_start}
                             </Typography>
                           </Box>
                         </Grid>
                         <Grid item xs={12}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center">
+                          <Box
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
                             <Typography variant="body2">Duration:</Typography>
                             <Typography variant="body1" fontWeight="bold">
                               {feedbackAnalysis.duration_in_hours} hours
@@ -1133,18 +1400,36 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </Box>
                         </Grid>
                         <Grid item xs={12}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="body2">Participation Rate:</Typography>
+                          <Box
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
+                            <Typography variant="body2">
+                              Participation Rate:
+                            </Typography>
                             <Typography variant="body1" fontWeight="bold">
-                              {(feedbackAnalysis.participation_rate * 100 || 0).toFixed(1)}%
+                              {(
+                                feedbackAnalysis.participation_rate * 100 || 0
+                              ).toFixed(1)}
+                              %
                             </Typography>
                           </Box>
                         </Grid>
                         <Grid item xs={12}>
-                          <Box display="flex" justifyContent="space-between" alignItems="center">
-                            <Typography variant="body2">Capacity Utilization:</Typography>
+                          <Box
+                            display="flex"
+                            justifyContent="space-between"
+                            alignItems="center"
+                          >
+                            <Typography variant="body2">
+                              Capacity Utilization:
+                            </Typography>
                             <Typography variant="body1" fontWeight="bold">
-                              {(feedbackAnalysis.capacity_utilization * 100 || 0).toFixed(1)}%
+                              {(
+                                feedbackAnalysis.capacity_utilization * 100 || 0
+                              ).toFixed(1)}
+                              %
                             </Typography>
                           </Box>
                         </Grid>
@@ -1170,31 +1455,48 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {feedbackAnalysis.top_participants.map((participant) => (
-                            <TableRow key={participant.participant_id}>
-                              <TableCell>{participant.participant_name}</TableCell>
-                              <TableCell>
-                                <Chip
-                                  label={participant.role}
-                                  size="small"
-                                  color={participant.role === "CONTRIBUTOR" ? "success" : "primary"}
-                                  variant="outlined"
-                                />
-                              </TableCell>
-                              <TableCell>
-                                <Box display="flex" alignItems="center">
-                                  <Typography variant="body2" fontWeight="bold">
-                                    {(participant.feedback_rating || 0).toFixed(1)}
+                          {feedbackAnalysis.top_participants.map(
+                            (participant: any) => (
+                              <TableRow key={participant.participant_id}>
+                                <TableCell>
+                                  {participant.participant_name}
+                                </TableCell>
+                                <TableCell>
+                                  <Chip
+                                    label={participant.role}
+                                    size="small"
+                                    color={
+                                      participant.role === "CONTRIBUTOR"
+                                        ? "success"
+                                        : "primary"
+                                    }
+                                    variant="outlined"
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Box display="flex" alignItems="center">
+                                    <Typography
+                                      variant="body2"
+                                      fontWeight="bold"
+                                    >
+                                      {(
+                                        participant.feedback_rating || 0
+                                      ).toFixed(1)}
+                                    </Typography>
+                                  </Box>
+                                </TableCell>
+                                <TableCell>
+                                  <Typography
+                                    variant="body2"
+                                    noWrap
+                                    sx={{ maxWidth: 250 }}
+                                  >
+                                    {participant.feedback_description}
                                   </Typography>
-                                </Box>
-                              </TableCell>
-                              <TableCell>
-                                <Typography variant="body2" noWrap sx={{ maxWidth: 250 }}>
-                                  {participant.feedback_description}
-                                </Typography>
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                                </TableCell>
+                              </TableRow>
+                            )
+                          )}
                         </TableBody>
                       </Table>
                     </TableContainer>
@@ -1202,18 +1504,16 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
+              <div className="flex justify-center items-center p-5">
                 <Typography>No feedback analysis data available</Typography>
-              </Box>
+              </div>
             )}
-          </Box>
+          </div>
         ) : activeTab === 4 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
-                <Typography variant="h6">
-                  Comparative Analysis
-                </Typography>
+              <div className="flex justify-between items-center">
+                <Typography variant="h6">Comparative Analysis</Typography>
                 <Button
                   variant="outlined"
                   size="small"
@@ -1222,13 +1522,13 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 >
                   Refresh Data
                 </Button>
-              </Box>
+              </div>
             </Paper>
 
             {comparativeLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : comparativeAnalysis ? (
               <Grid container spacing={3}>
                 {/* Comparison Metrics */}
@@ -1243,9 +1543,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Average Rating vs Category
                           </Typography>
-                          <Typography variant="h5" color={comparativeAnalysis.average_rating_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {comparativeAnalysis.average_rating_vs_category_average > 0 ? "+" : ""}
-                            {(comparativeAnalysis.average_rating_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              comparativeAnalysis.average_rating_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {comparativeAnalysis.average_rating_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              comparativeAnalysis.average_rating_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1254,9 +1569,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Participation Rate vs Category
                           </Typography>
-                          <Typography variant="h5" color={comparativeAnalysis.participation_rate_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {comparativeAnalysis.participation_rate_vs_category_average > 0 ? "+" : ""}
-                            {(comparativeAnalysis.participation_rate_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              comparativeAnalysis.participation_rate_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {comparativeAnalysis.participation_rate_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              comparativeAnalysis.participation_rate_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1265,9 +1595,25 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Cost per Participant vs Category
                           </Typography>
-                          <Typography variant="h5" color={comparativeAnalysis.cost_per_participant_vs_category_average < 0 ? "success.main" : "error.main"}>
-                            {comparativeAnalysis.cost_per_participant_vs_category_average > 0 ? "+" : ""}
-                            { (parseFloat(comparativeAnalysis.cost_per_participant_vs_category_average) || 0).toFixed(1) }%
+                          <Typography
+                            variant="h5"
+                            color={
+                              comparativeAnalysis.cost_per_participant_vs_category_average <
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {comparativeAnalysis.cost_per_participant_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              parseFloat(
+                                comparativeAnalysis.cost_per_participant_vs_category_average
+                              ) || 0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1288,11 +1634,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Participation Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(comparativeAnalysis.participation_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {comparativeAnalysis.participation_percentile ||
+                                0}
+                              %
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(comparativeAnalysis.participation_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {comparativeAnalysis.participation_percentile ||
+                                0}
+                              % of activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1303,11 +1661,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Rating Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(comparativeAnalysis.rating_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {comparativeAnalysis.rating_percentile || 0}%
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(comparativeAnalysis.rating_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {comparativeAnalysis.rating_percentile || 0}% of
+                              activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1318,11 +1685,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Engagement Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(comparativeAnalysis.engagement_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {comparativeAnalysis.engagement_percentile || 0}%
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(comparativeAnalysis.engagement_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {comparativeAnalysis.engagement_percentile || 0}%
+                              of activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1350,32 +1726,51 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {comparativeAnalysis.similar_activities_comparison.map((activity) => (
-                            <TableRow key={activity.activity_id}>
-                              <TableCell>{activity.activity_name}</TableCell>
-                              <TableCell>
-                                <Chip
-                                  label={activity.activity_category.replace(/_/g, " ")}
-                                  size="small"
-                                  color="primary"
-                                  variant="outlined"
-                                />
-                              </TableCell>
-                              <TableCell>{activity.similarity_score}%</TableCell>
-                              <TableCell>{activity.participant_count}</TableCell>
-                              <TableCell>{(activity.average_rating || 0).toFixed(1)}</TableCell>
-                              <TableCell>
-                                <Typography
-                                  color={activity.average_rating_difference > 0 ? "success.main" : "error.main"}
-                                  variant="body2"
-                                  fontWeight="bold"
-                                >
-                                  {activity.average_rating_difference > 0 ? "+" : ""}
-                                  {(activity.average_rating_difference || 0).toFixed(1)}
-                                </Typography>
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                          {comparativeAnalysis.similar_activities_comparison.map(
+                            (activity: any) => (
+                              <TableRow key={activity.activity_id}>
+                                <TableCell>{activity.activity_name}</TableCell>
+                                <TableCell>
+                                  <Chip
+                                    label={activity.activity_category.replace(
+                                      /_/g,
+                                      " "
+                                    )}
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  {activity.similarity_score}%
+                                </TableCell>
+                                <TableCell>
+                                  {activity.participant_count}
+                                </TableCell>
+                                <TableCell>
+                                  {(activity.average_rating || 0).toFixed(1)}
+                                </TableCell>
+                                <TableCell>
+                                  <Typography
+                                    color={
+                                      activity.average_rating_difference > 0
+                                        ? "success.main"
+                                        : "error.main"
+                                    }
+                                    variant="body2"
+                                    fontWeight="bold"
+                                  >
+                                    {activity.average_rating_difference > 0
+                                      ? "+"
+                                      : ""}
+                                    {(
+                                      activity.average_rating_difference || 0
+                                    ).toFixed(1)}
+                                  </Typography>
+                                </TableCell>
+                              </TableRow>
+                            )
+                          )}
                         </TableBody>
                       </Table>
                     </TableContainer>
@@ -1383,18 +1778,25 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
+              <Box
+                display="flex"
+                justifyContent="center"
+                alignItems="center"
+                className="p-5"
+              >
                 <Typography>No comparative analysis data available</Typography>
               </Box>
             )}
-          </Box>
+          </div>
         ) : activeTab === 5 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
-                <Typography variant="h6">
-                  Time Series Analysis
-                </Typography>
+              <Box
+                display="flex"
+                justifyContent="space-between"
+                alignItems="center"
+              >
+                <Typography variant="h6">Time Series Analysis</Typography>
                 <Button
                   variant="outlined"
                   size="small"
@@ -1407,9 +1809,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Paper>
 
             {timeSeriesLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : timeSeriesData ? (
               <Grid container spacing={3}>
                 {/* Registration Time Series */}
@@ -1421,9 +1823,11 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     <Box sx={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
-                          data={Object.entries(timeSeriesData.registration_time_series).map(([date, count]) => ({
+                          data={Object.entries(
+                            timeSeriesData.registration_time_series
+                          ).map(([date, count]) => ({
                             date,
-                            registrations: count
+                            registrations: count,
                           }))}
                           margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
                         >
@@ -1432,7 +1836,11 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <YAxis />
                           <Tooltip />
                           <Legend />
-                          <Bar dataKey="registrations" fill="#8884d8" name="Registrations" />
+                          <Bar
+                            dataKey="registrations"
+                            fill="#8884d8"
+                            name="Registrations"
+                          />
                         </BarChart>
                       </ResponsiveContainer>
                     </Box>
@@ -1441,16 +1849,21 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
                 {/* Feedback Time Series */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Feedback Ratings Over Time
                     </Typography>
                     <Box sx={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart
-                          data={Object.entries(timeSeriesData.feedback_time_series).map(([date, rating]) => ({
+                          data={Object.entries(
+                            timeSeriesData.feedback_time_series
+                          ).map(([date, rating]) => ({
                             date,
-                            rating
+                            rating,
                           }))}
                           margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
                         >
@@ -1459,7 +1872,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <YAxis domain={[0, 10]} />
                           <Tooltip />
                           <Legend />
-                          <Line type="monotone" dataKey="rating" stroke="#82ca9d" name="Average Rating" />
+                          <Line
+                            type="monotone"
+                            dataKey="rating"
+                            stroke="#82ca9d"
+                            name="Average Rating"
+                          />
                         </LineChart>
                       </ResponsiveContainer>
                     </Box>
@@ -1468,16 +1886,21 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
 
                 {/* Engagement Time Series */}
                 <Grid item xs={12} md={6}>
-                  <Paper elevation={2} sx={{ p: 3, borderRadius: 2, height: '100%' }}>
+                  <Paper
+                    elevation={2}
+                    sx={{ p: 3, borderRadius: 2, height: "100%" }}
+                  >
                     <Typography variant="h6" gutterBottom>
                       Engagement Levels Over Time
                     </Typography>
                     <Box sx={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart
-                          data={Object.entries(timeSeriesData.engagement_time_series).map(([date, level]) => ({
+                          data={Object.entries(
+                            timeSeriesData.engagement_time_series
+                          ).map(([date, level]) => ({
                             date,
-                            engagement: level
+                            engagement: level,
                           }))}
                           margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
                         >
@@ -1486,7 +1909,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <YAxis domain={[0, 1]} />
                           <Tooltip />
                           <Legend />
-                          <Line type="monotone" dataKey="engagement" stroke="#8884d8" name="Engagement Level" />
+                          <Line
+                            type="monotone"
+                            dataKey="engagement"
+                            stroke="#8884d8"
+                            name="Engagement Level"
+                          />
                         </LineChart>
                       </ResponsiveContainer>
                     </Box>
@@ -1502,9 +1930,11 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     <Box sx={{ height: 300 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart
-                          data={Object.entries(timeSeriesData.social_interaction_time_series).map(([date, count]) => ({
+                          data={Object.entries(
+                            timeSeriesData.social_interaction_time_series
+                          ).map(([date, count]) => ({
                             date,
-                            interactions: count
+                            interactions: count,
                           }))}
                           margin={{ top: 20, right: 30, left: 20, bottom: 30 }}
                         >
@@ -1513,7 +1943,11 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <YAxis />
                           <Tooltip />
                           <Legend />
-                          <Bar dataKey="interactions" fill="#82ca9d" name="Social Interactions" />
+                          <Bar
+                            dataKey="interactions"
+                            fill="#82ca9d"
+                            name="Social Interactions"
+                          />
                         </BarChart>
                       </ResponsiveContainer>
                     </Box>
@@ -1531,16 +1965,18 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         <Typography variant="subtitle1" gutterBottom>
                           Peak Registration Time Slots
                         </Typography>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                          {timeSeriesData.peak_registration_time_slots.map((slot, index) => (
-                            <Chip
-                              key={index}
-                              label={slot}
-                              color="primary"
-                              variant="outlined"
-                              size="small"
-                            />
-                          ))}
+                        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                          {timeSeriesData.peak_registration_time_slots.map(
+                            (slot: any, index: number) => (
+                              <Chip
+                                key={index}
+                                label={slot}
+                                color="primary"
+                                variant="outlined"
+                                size="small"
+                              />
+                            )
+                          )}
                         </Box>
                       </Grid>
                       <Grid item xs={12} md={6}>
@@ -1550,10 +1986,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                         {timeSeriesData.time_to_capacity_hours ? (
                           <>
                             <Typography variant="body1">
-                              {(timeSeriesData.time_to_capacity_hours || 0)} hours
+                              {timeSeriesData.time_to_capacity_hours || 0} hours
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {(timeSeriesData.time_to_capacity_percent_of_average || 0) > 100 ? 'Slower' : 'Faster'} than average by {Math.abs(100 - (timeSeriesData.time_to_capacity_percent_of_average || 0)).toFixed(0)}%
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {(timeSeriesData.time_to_capacity_percent_of_average ||
+                                0) > 100
+                                ? "Slower"
+                                : "Faster"}{" "}
+                              than average by{" "}
+                              {Math.abs(
+                                100 -
+                                  (timeSeriesData.time_to_capacity_percent_of_average ||
+                                    0)
+                              ).toFixed(0)}
+                              %
                             </Typography>
                           </>
                         ) : (
@@ -1567,19 +2016,22 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
+              <Box
+                display="flex"
+                justifyContent="center"
+                alignItems="center"
+                className="p-5"
+              >
                 <Typography>No time series data available</Typography>
               </Box>
             )}
-          </Box>
+          </div>
         ) : activeTab === 6 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
-                <Typography variant="h6">
-                  Effectiveness Metrics
-                </Typography>
-                <Box display="flex" gap={2}>
+              <div className="flex justify-between items-center">
+                <Typography variant="h6">Effectiveness Metrics</Typography>
+                <Box className="flex gap-2">
                   <Button
                     variant="outlined"
                     size="small"
@@ -1589,7 +2041,7 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     Refresh Data
                   </Button>
                 </Box>
-              </Box>
+              </div>
             </Paper>
 
             {/* Cost and Value Inputs */}
@@ -1603,9 +2055,15 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     label="Estimated Cost"
                     type="number"
                     value={estimatedCost}
-                    onChange={(e) => setEstimatedCost(parseInt(e.target.value, 10) || 0)}
+                    onChange={(e) =>
+                      setEstimatedCost(parseInt(e.target.value, 10) || 0)
+                    }
                     InputProps={{
-                      startAdornment: <Box component="span" sx={{ mr: 1 }}>$</Box>,
+                      startAdornment: (
+                        <Box component="span" className="mr-1">
+                          $
+                        </Box>
+                      ),
                     }}
                     fullWidth
                   />
@@ -1615,9 +2073,15 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     label="Estimated Value"
                     type="number"
                     value={estimatedValue}
-                    onChange={(e) => setEstimatedValue(parseInt(e.target.value, 10) || 0)}
+                    onChange={(e) =>
+                      setEstimatedValue(parseInt(e.target.value, 10) || 0)
+                    }
                     InputProps={{
-                      startAdornment: <Box component="span" sx={{ mr: 1 }}>$</Box>,
+                      startAdornment: (
+                        <Box component="span" className="mr-1">
+                          $
+                        </Box>
+                      ),
                     }}
                     fullWidth
                   />
@@ -1635,9 +2099,9 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
             </Paper>
 
             {effectivenessLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center h-[400px] mt-4">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : effectivenessMetrics ? (
               <Grid container spacing={3}>
                 {/* ROI Metrics */}
@@ -1652,8 +2116,15 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Return on Investment
                           </Typography>
-                          <Typography variant="h4" color={effectivenessMetrics.return_on_investment > 0 ? "success.main" : "error.main"}>
-                            {(effectivenessMetrics.return_on_investment || 0)}%
+                          <Typography
+                            variant="h4"
+                            color={
+                              effectivenessMetrics.return_on_investment > 0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {effectivenessMetrics.return_on_investment || 0}%
                           </Typography>
                         </Box>
                       </Grid>
@@ -1663,7 +2134,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Cost per Participant
                           </Typography>
                           <Typography variant="h4" color="primary">
-                            ${ (parseFloat(effectivenessMetrics.cost_per_participant) || 0).toFixed(2) }
+                            $
+                            {(
+                              parseFloat(
+                                effectivenessMetrics.cost_per_participant
+                              ) || 0
+                            ).toFixed(2)}
                           </Typography>
                         </Box>
                       </Grid>
@@ -1673,7 +2149,10 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Value per Participant
                           </Typography>
                           <Typography variant="h4" color="primary">
-                            ${(effectivenessMetrics.value_per_participant || 0).toFixed(2)}
+                            $
+                            {(
+                              effectivenessMetrics.value_per_participant || 0
+                            ).toFixed(2)}
                           </Typography>
                         </Box>
                       </Grid>
@@ -1694,11 +2173,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Participation Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(effectivenessMetrics.participation_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {effectivenessMetrics.participation_percentile ||
+                                0}
+                              %
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(effectivenessMetrics.participation_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {effectivenessMetrics.participation_percentile ||
+                                0}
+                              % of activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1709,11 +2200,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Rating Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(effectivenessMetrics.rating_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {effectivenessMetrics.rating_percentile || 0}%
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(effectivenessMetrics.rating_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {effectivenessMetrics.rating_percentile || 0}% of
+                              activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1724,11 +2224,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Engagement Percentile
                           </Typography>
                           <Box display="flex" alignItems="center">
-                            <Typography variant="h5" color="primary" sx={{ mr: 1 }}>
-                              {(effectivenessMetrics.engagement_percentile || 0)}%
+                            <Typography
+                              variant="h5"
+                              color="primary"
+                              sx={{ mr: 1 }}
+                            >
+                              {effectivenessMetrics.engagement_percentile || 0}%
                             </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              (better than {(effectivenessMetrics.engagement_percentile || 0)}% of activities)
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              (better than{" "}
+                              {effectivenessMetrics.engagement_percentile || 0}%
+                              of activities)
                             </Typography>
                           </Box>
                         </Box>
@@ -1749,9 +2258,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Average Rating vs Category
                           </Typography>
-                          <Typography variant="h5" color={effectivenessMetrics.average_rating_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {effectivenessMetrics.average_rating_vs_category_average > 0 ? "+" : ""}
-                            {(effectivenessMetrics.average_rating_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              effectivenessMetrics.average_rating_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {effectivenessMetrics.average_rating_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              effectivenessMetrics.average_rating_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1760,9 +2284,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Participation Rate vs Category
                           </Typography>
-                          <Typography variant="h5" color={effectivenessMetrics.participation_rate_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {effectivenessMetrics.participation_rate_vs_category_average > 0 ? "+" : ""}
-                            {(effectivenessMetrics.participation_rate_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              effectivenessMetrics.participation_rate_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {effectivenessMetrics.participation_rate_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              effectivenessMetrics.participation_rate_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1771,9 +2310,25 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Cost per Participant vs Category
                           </Typography>
-                          <Typography variant="h5" color={effectivenessMetrics.cost_per_participant_vs_category_average < 0 ? "success.main" : "error.main"}>
-                            {effectivenessMetrics.cost_per_participant_vs_category_average > 0 ? "+" : ""}
-                            { (parseFloat(effectivenessMetrics.cost_per_participant_vs_category_average) || 0).toFixed(1) }%
+                          <Typography
+                            variant="h5"
+                            color={
+                              effectivenessMetrics.cost_per_participant_vs_category_average <
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {effectivenessMetrics.cost_per_participant_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              parseFloat(
+                                effectivenessMetrics.cost_per_participant_vs_category_average
+                              ) || 0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1782,15 +2337,20 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 </Grid>
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
+              <Box
+                display="flex"
+                justifyContent="center"
+                alignItems="center"
+                className="p-5"
+              >
                 <Typography>No effectiveness metrics data available</Typography>
               </Box>
             )}
-          </Box>
+          </div>
         ) : activeTab === 7 ? (
-          <Box sx={{ py: 2 }}>
+          <div className="py-2">
             <Paper elevation={2} sx={{ p: 3, mb: 3, borderRadius: 2 }}>
-              <Box display="flex" justifyContent="space-between" alignItems="center">
+              <div className="flex justify-between items-center">
                 <Typography variant="h6">
                   Improvement Recommendations
                 </Typography>
@@ -1802,13 +2362,13 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                 >
                   Refresh Data
                 </Button>
-              </Box>
+              </div>
             </Paper>
 
             {improvementLoading ? (
-              <Box display="flex" justifyContent="center" alignItems="center" height="400px">
+              <div className="flex justify-center items-center">
                 <CircularProgress />
-              </Box>
+              </div>
             ) : improvementRecommendations ? (
               <Grid container spacing={3}>
                 {/* Performance Metrics */}
@@ -1823,9 +2383,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Average Rating vs Category
                           </Typography>
-                          <Typography variant="h5" color={improvementRecommendations.average_rating_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {improvementRecommendations.average_rating_vs_category_average > 0 ? "+" : ""}
-                            {(improvementRecommendations.average_rating_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              improvementRecommendations.average_rating_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {improvementRecommendations.average_rating_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              improvementRecommendations.average_rating_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1834,9 +2409,24 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           <Typography variant="body2" color="text.secondary">
                             Participation Rate vs Category
                           </Typography>
-                          <Typography variant="h5" color={improvementRecommendations.participation_rate_vs_category_average > 0 ? "success.main" : "error.main"}>
-                            {improvementRecommendations.participation_rate_vs_category_average > 0 ? "+" : ""}
-                            {(improvementRecommendations.participation_rate_vs_category_average || 0).toFixed(1)}%
+                          <Typography
+                            variant="h5"
+                            color={
+                              improvementRecommendations.participation_rate_vs_category_average >
+                              0
+                                ? "success.main"
+                                : "error.main"
+                            }
+                          >
+                            {improvementRecommendations.participation_rate_vs_category_average >
+                            0
+                              ? "+"
+                              : ""}
+                            {(
+                              improvementRecommendations.participation_rate_vs_category_average ||
+                              0
+                            ).toFixed(1)}
+                            %
                           </Typography>
                         </Box>
                       </Grid>
@@ -1846,7 +2436,12 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                             Cost per Participant
                           </Typography>
                           <Typography variant="h5" color="primary">
-                            ${ (parseFloat(improvementRecommendations.cost_per_participant) || 0).toFixed(2) }
+                            $
+                            {(
+                              parseFloat(
+                                improvementRecommendations.cost_per_participant
+                              ) || 0
+                            ).toFixed(2)}
                           </Typography>
                         </Box>
                       </Grid>
@@ -1860,95 +2455,108 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                     <Typography variant="h6" gutterBottom>
                       Performance Rankings
                     </Typography>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', mb: 3 }}>
-                      <Box sx={{ textAlign: 'center', p: 2 }}>
-                        <Typography variant="body2" color="text.secondary" gutterBottom>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-around",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <Box className="text-center p-2">
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          gutterBottom
+                        >
                           Participation Percentile
                         </Typography>
-                        <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                        <Box
+                          sx={{ position: "relative", display: "inline-flex" }}
+                        >
                           <CircularProgress
                             variant="determinate"
-                            value={improvementRecommendations.participation_percentile}
+                            value={
+                              improvementRecommendations.participation_percentile
+                            }
                             size={80}
                             thickness={4}
-                            sx={{ color: theme => theme.palette.primary.main }}
-                          />
-                          <Box
                             sx={{
-                              top: 0,
-                              left: 0,
-                              bottom: 0,
-                              right: 0,
-                              position: 'absolute',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
+                              color: (theme) => theme.palette.primary.main,
                             }}
-                          >
-                            <Typography variant="caption" component="div" color="text.secondary">
-                              {improvementRecommendations.participation_percentile}%
+                          />
+                          <Box className="absolute top-0 left-0 bottom-0 right-0 flex items-center justify-center">
+                            <Typography
+                              variant="caption"
+                              component="div"
+                              color="text.secondary"
+                            >
+                              {
+                                improvementRecommendations.participation_percentile
+                              }
+                              %
                             </Typography>
                           </Box>
                         </Box>
                       </Box>
 
-                      <Box sx={{ textAlign: 'center', p: 2 }}>
-                        <Typography variant="body2" color="text.secondary" gutterBottom>
+                      <Box className="text-center p-2">
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          gutterBottom
+                        >
                           Rating Percentile
                         </Typography>
-                        <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                        <Box
+                          sx={{ position: "relative", display: "inline-flex" }}
+                        >
                           <CircularProgress
                             variant="determinate"
                             value={improvementRecommendations.rating_percentile}
                             size={80}
                             thickness={4}
-                            sx={{ color: theme => theme.palette.success.main }}
+                            className="color-success-main"
                           />
-                          <Box
-                            sx={{
-                              top: 0,
-                              left: 0,
-                              bottom: 0,
-                              right: 0,
-                              position: 'absolute',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <Typography variant="caption" component="div" color="text.secondary">
+                          <Box className="absolute top-0 left-0 bottom-0 right-0 flex items-center justify-center">
+                            <Typography
+                              variant="caption"
+                              component="div"
+                              color="text.secondary"
+                            >
                               {improvementRecommendations.rating_percentile}%
                             </Typography>
                           </Box>
                         </Box>
                       </Box>
 
-                      <Box sx={{ textAlign: 'center', p: 2 }}>
-                        <Typography variant="body2" color="text.secondary" gutterBottom>
+                      <Box className="text-center p-2">
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          gutterBottom
+                        >
                           Engagement Percentile
                         </Typography>
-                        <Box sx={{ position: 'relative', display: 'inline-flex' }}>
+                        <Box
+                          sx={{ position: "relative", display: "inline-flex" }}
+                        >
                           <CircularProgress
                             variant="determinate"
-                            value={improvementRecommendations.engagement_percentile}
+                            value={
+                              improvementRecommendations.engagement_percentile
+                            }
                             size={80}
                             thickness={4}
-                            sx={{ color: theme => theme.palette.info.main }}
+                            sx={{ color: (theme) => theme.palette.info.main }}
                           />
-                          <Box
-                            sx={{
-                              top: 0,
-                              left: 0,
-                              bottom: 0,
-                              right: 0,
-                              position: 'absolute',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <Typography variant="caption" component="div" color="text.secondary">
-                              {improvementRecommendations.engagement_percentile}%
+                          <Box className="absolute top-0 left-0 bottom-0 right-0 flex items-center justify-center">
+                            <Typography
+                              variant="caption"
+                              component="div"
+                              color="text.secondary"
+                            >
+                              {improvementRecommendations.engagement_percentile}
+                              %
                             </Typography>
                           </Box>
                         </Box>
@@ -1976,32 +2584,51 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {improvementRecommendations.similar_activities_comparison.map((activity) => (
-                            <TableRow key={activity.activity_id}>
-                              <TableCell>{activity.activity_name}</TableCell>
-                              <TableCell>
-                                <Chip
-                                  label={activity.activity_category.replace(/_/g, " ")}
-                                  size="small"
-                                  color="primary"
-                                  variant="outlined"
-                                />
-                              </TableCell>
-                              <TableCell>{activity.similarity_score}%</TableCell>
-                              <TableCell>{activity.participant_count}</TableCell>
-                              <TableCell>{((activity.average_rating || 0)).toFixed(1)}</TableCell>
-                              <TableCell>
-                                <Typography
-                                  color={activity.average_rating_difference > 0 ? "success.main" : "error.main"}
-                                  variant="body2"
-                                  fontWeight="bold"
-                                >
-                                  {activity.average_rating_difference > 0 ? "+" : ""}
-                                  {((activity.average_rating_difference || 0)).toFixed(1)}
-                                </Typography>
-                              </TableCell>
-                            </TableRow>
-                          ))}
+                          {improvementRecommendations.similar_activities_comparison.map(
+                            (activity: any) => (
+                              <TableRow key={activity.activity_id}>
+                                <TableCell>{activity.activity_name}</TableCell>
+                                <TableCell>
+                                  <Chip
+                                    label={activity.activity_category.replace(
+                                      /_/g,
+                                      " "
+                                    )}
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  {activity.similarity_score}%
+                                </TableCell>
+                                <TableCell>
+                                  {activity.participant_count}
+                                </TableCell>
+                                <TableCell>
+                                  {(activity.average_rating || 0).toFixed(1)}
+                                </TableCell>
+                                <TableCell>
+                                  <Typography
+                                    color={
+                                      activity.average_rating_difference > 0
+                                        ? "success.main"
+                                        : "error.main"
+                                    }
+                                    variant="body2"
+                                    fontWeight="bold"
+                                  >
+                                    {activity.average_rating_difference > 0
+                                      ? "+"
+                                      : ""}
+                                    {(
+                                      activity.average_rating_difference || 0
+                                    ).toFixed(1)}
+                                  </Typography>
+                                </TableCell>
+                              </TableRow>
+                            )
+                          )}
                         </TableBody>
                       </Table>
                     </TableContainer>
@@ -2015,21 +2642,23 @@ const ActivityStatisticsModal = ({ open, onClose, statistics, loading, activityI
                       <Typography variant="h6" gutterBottom>
                         Improvement Opportunities
                       </Typography>
-                      <Box sx={{ mt: 2 }}>
+                      <div className="mt-2    ">
                         <Typography variant="body1">
                           {improvementRecommendations.improvement_opportunities}
                         </Typography>
-                      </Box>
+                      </div>
                     </Paper>
                   </Grid>
                 )}
               </Grid>
             ) : (
-              <Box display="flex" justifyContent="center" alignItems="center" p={5}>
-                <Typography>No improvement recommendations data available</Typography>
+              <Box className="flex justify-center items-center p-5">
+                <Typography>
+                  No improvement recommendations data available
+                </Typography>
               </Box>
             )}
-          </Box>
+          </div>
         ) : (
           <Typography>No data available</Typography>
         )}

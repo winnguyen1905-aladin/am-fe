@@ -1,6 +1,6 @@
 import React from 'react';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
@@ -32,14 +32,14 @@ interface LineChartProps {
 const CustomTooltip: React.FC<TooltipProps> = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
-      <Box sx={{ bgcolor: 'background.paper', p: 2, border: '1px solid #ccc', borderRadius: 1 }}>
+      <div className="bg-white p-2 border border-gray-300 rounded">
         <Typography variant="body2">{`${label}`}</Typography>
         {payload.map((entry, index) => (
           <Typography key={index} variant="body2" style={{ color: entry.color }}>
             {`${entry.name}: ${entry.value}`}
           </Typography>
         ))}
-      </Box>
+      </div>
     );
   }
   return null;
@@ -52,7 +52,7 @@ const LineChart: React.FC<LineChartProps> = ({
   lines = [{ dataKey: 'value', name: 'Value', color: '#0088FE' }]
 }) => {
   return (
-    <Box sx={{ width: '100%', height: 300, mt: 2 }}>
+    <div className="w-full h-[300px] mt-2">
       <Typography variant="h6" align="center" gutterBottom>
         {title}
       </Typography>
@@ -78,7 +78,7 @@ const LineChart: React.FC<LineChartProps> = ({
           ))}
         </RechartsLineChart>
       </ResponsiveContainer>
-    </Box>
+    </div>
   );
 };
 

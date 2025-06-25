@@ -1,11 +1,12 @@
 import React from 'react';
-import { Box, Typography, IconButton, Grid, MenuItem } from '@mui/material';
+import { Typography, IconButton, Grid, MenuItem } from '@mui/material';
 import { Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { StyledButton, ScheduleItem, ScheduleHeader } from '../styled';
 import FormField from './FormField';
+import { Box } from '../../ActivityStatisticsModal';
 
 interface Schedule {
   start_time: Date | null;
@@ -40,7 +41,7 @@ const ScheduleSection: React.FC<ScheduleSectionProps> = ({
 
   return (
     <Box>
-      <Typography variant="h6" sx={{ mb: 2 }}>
+      <Typography variant="h6" className="mb-2">
         Activity Schedules
       </Typography>
       
@@ -96,7 +97,7 @@ const ScheduleSection: React.FC<ScheduleSectionProps> = ({
             </Grid>
           </LocalizationProvider>
           
-          <Box mt={2}>
+          <Box className="mt-2">
             <FormField
               name={`schedule-description-${index}`}
               label="Schedule Description"
@@ -110,7 +111,7 @@ const ScheduleSection: React.FC<ScheduleSectionProps> = ({
             />
           </Box>
           
-          <Box mt={2}>
+          <Box className="mt-2">
             <FormField
               name={`schedule-location-${index}`}
               label="Location"
@@ -122,7 +123,7 @@ const ScheduleSection: React.FC<ScheduleSectionProps> = ({
             />
           </Box>
           
-          <Box mt={2}>
+          <Box className="mt-2">
             <FormField
               name={`schedule-status-${index}`}
               select
@@ -139,7 +140,7 @@ const ScheduleSection: React.FC<ScheduleSectionProps> = ({
         </ScheduleItem>
       ))}
       
-      <Box mt={2}>
+      <Box className="mt-2">
         <StyledButton
           variant="outlined"
           startIcon={<AddIcon />}
