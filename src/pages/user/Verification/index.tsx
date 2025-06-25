@@ -1,23 +1,84 @@
 import React, { useState, useEffect } from "react";
-import {
-  Box,
-  Typography,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Button,
-  FormControl,
-  Select,
-  MenuItem,
-  Chip,
-  Pagination,
-  SelectChangeEvent,
-} from "@mui/material";
 import { useNavigate } from "react-router-dom";
+
+// Custom Chip component
+const Chip = ({
+  label,
+  color = "default",
+  className = "",
+}: {
+  label: string;
+  color?: "success" | "warning" | "error" | "default" | "primary";
+  className?: string;
+}) => {
+  const colorClasses = {
+    success: "bg-green-100 text-green-800",
+    warning: "bg-yellow-100 text-yellow-800",
+    error: "bg-red-100 text-red-800",
+    primary: "bg-blue-100 text-blue-800",
+    default: "bg-gray-100 text-gray-800",
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-1 text-xs font-medium rounded-full ${colorClasses[color]} ${className}`}
+    >
+      {label}
+    </span>
+  );
+};
+
+// Custom Pagination component
+const Pagination = ({
+  currentPage,
+  totalPages,
+  onPageChange,
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+    if (totalPages <= 5) return i + 1;
+    if (currentPage <= 3) return i + 1;
+    if (currentPage >= totalPages - 2) return totalPages - 4 + i;
+    return currentPage - 2 + i;
+  });
+
+  return (
+    <div className="flex items-center space-x-1">
+      <button
+        onClick={() => onPageChange(1)}
+        disabled={currentPage === 1}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        First
+      </button>
+
+      {pages.map((page) => (
+        <button
+          key={page}
+          onClick={() => onPageChange(page)}
+          className={`px-3 py-1.5 text-sm rounded-md ${
+            page === currentPage
+              ? "bg-blue-600 text-white"
+              : "text-gray-700 hover:bg-gray-100"
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+
+      <button
+        onClick={() => onPageChange(totalPages)}
+        disabled={currentPage === totalPages}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Last
+      </button>
+    </div>
+  );
+};
 
 const Verification: React.FC = () => {
   const navigate = useNavigate();
@@ -94,15 +155,14 @@ const Verification: React.FC = () => {
     }
   };
 
-  const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
+  const handlePageChange = (value: number) => {
     setPage(value - 1);
   };
 
-  const handleFilterChange = (event: SelectChangeEvent<string>) => {
-    const { name, value } = event.target;
+  const handleFilterChange = (value: string) => {
     setFilters((prev) => ({
       ...prev,
-      [name as string]: value,
+      participationStatus: value,
     }));
     setPage(0);
   };
@@ -112,88 +172,117 @@ const Verification: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3 }}> 
-      <Typography variant="h4" gutterBottom>
+    <div className="p-6">
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">
         Verification Management
-      </Typography>
+      </h1>
 
-      <Box sx={{ mb: 3 }}>
-        <FormControl sx={{ minWidth: 200, mr: 2 }}>
-          <Select
-            name="participationStatus"
-            value={filters.participationStatus}
-            onChange={handleFilterChange}
-            displayEmpty
-          >
-            <MenuItem value="">All Status</MenuItem>
-            <MenuItem value="VERIFIED">Verified</MenuItem>
-            <MenuItem value="UNVERIFIED">Unverified</MenuItem>
-          </Select>
-        </FormControl>
-      </Box>
+      <div className="mb-6">
+        <select
+          value={filters.participationStatus}
+          onChange={(e) => handleFilterChange(e.target.value)}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[200px] mr-4"
+        >
+          <option value="">All Status</option>
+          <option value="VERIFIED">Verified</option>
+          <option value="UNVERIFIED">Unverified</option>
+        </select>
+      </div>
 
       {error && (
-        <Typography color="error" sx={{ mb: 2 }}>
-          {error}
-        </Typography>
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+          <p className="text-red-800 text-sm">{error}</p>
+        </div>
       )}
 
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Activity Name</TableCell>
-              <TableCell>Student Name</TableCell>
-              <TableCell>Student Code</TableCell>
-              <TableCell>Registration Time</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Actions</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {participants.map((participant) => (
-              <TableRow key={participant.id}>
-                <TableCell>{participant.activity_name}</TableCell>
-                <TableCell>{participant.student_name}</TableCell>
-                <TableCell>{participant.identify_code}</TableCell>
-                <TableCell>
-                  {formatDate(participant.registration_time)}
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={participant.participation_status}
-                    color={
-                      participant.participation_status === "VERIFIED"
-                        ? "success"
-                        : "warning"
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    disabled={participant.participation_status === "VERIFIED"}
-                    onClick={() => handleVerify(participant.id)}
-                  >
-                    Verify
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Activity Name
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Student Name
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Student Code
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Registration Time
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {loading ? (
+              <tr>
+                <td colSpan={6} className="px-6 py-4 text-center">
+                  <div className="flex justify-center">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+                  </div>
+                </td>
+              </tr>
+            ) : participants.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
+                  No participants found
+                </td>
+              </tr>
+            ) : (
+              participants.map((participant) => (
+                <tr key={participant.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {participant.activity_name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {participant.student_name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {participant.identify_code}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {formatDate(participant.registration_time)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <Chip
+                      label={participant.participation_status}
+                      color={
+                        participant.participation_status === "VERIFIED"
+                          ? "success"
+                          : "warning"
+                      }
+                    />
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      disabled={participant.participation_status === "VERIFIED"}
+                      onClick={() => handleVerify(participant.id)}
+                      className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600"
+                    >
+                      Verify
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      <Box sx={{ mt: 2, display: "flex", justifyContent: "center" }}>
+      <div className="mt-4 flex justify-center">
         <Pagination
-          count={totalPages}
-          page={page + 1}
-          onChange={handlePageChange}
-          color="primary"
+          currentPage={page + 1}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
         />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 };
 

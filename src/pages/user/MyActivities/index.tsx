@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  CircularProgress,
-  Button,
-} from "@mui/material";
-import {
   LocationOn as LocationOnIcon,
   AccessTime as AccessTimeIcon,
   People as PeopleIcon,
@@ -54,7 +46,7 @@ const MyActivities: React.FC = () => {
       );
       const data = await response.json();
       if (data.status_code === 200) {
-        const transformedActivities = data.data.results.map((activity) => ({
+        const transformedActivities = data.data.results.map((activity: any) => ({
           id: activity.id,
           activityName: activity.activity_name,
           description: activity.description,
@@ -88,16 +80,16 @@ const MyActivities: React.FC = () => {
     }));
   };
 
-  const handleSortChange = (event: React.ChangeEvent<{ value: unknown }>) => {
-    const [field, direction] = (event.target.value as string).split(",");
+  const handleSortChange = (value: string) => {
+    const [field, direction] = value.split(",");
     setSort({ field, direction });
   };
 
-  const handlePageSizeChange = (event: React.ChangeEvent<{ value: unknown }>) => {
+  const handlePageSizeChange = (value: number) => {
     setPagination((prev) => ({
       ...prev,
-      pageSize: Number(event.target.value),
-      currentPage: 1, // Reset to page 1 when changing page size
+      pageSize: value,
+      currentPage: 1,
     }));
   };
 
@@ -158,33 +150,38 @@ const MyActivities: React.FC = () => {
           <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-2xl font-bold text-slate-800">Activities List</h2>
             <div className="mt-4 sm:mt-0 flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3">
-              <FormControl sx={{ minWidth: 120 }}>
-                <InputLabel>Sort By</InputLabel>
-                <Select
+              <div className="min-w-[120px]">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
+                <select
                   value={`${sort.field},${sort.direction}`}
-                  onChange={handleSortChange}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
-                  <MenuItem value="startDate,desc">Latest First</MenuItem>
-                  <MenuItem value="startDate,asc">Earliest First</MenuItem>
-                  <MenuItem value="activityName,asc">Name A-Z</MenuItem>
-                  <MenuItem value="activityName,desc">Name Z-A</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl sx={{ minWidth: 120 }}>
-                <InputLabel>Page Size</InputLabel>
-                <Select value={pagination.pageSize} onChange={handlePageSizeChange}>
+                  <option value="startDate,desc">Latest First</option>
+                  <option value="startDate,asc">Earliest First</option>
+                  <option value="activityName,asc">Name A-Z</option>
+                  <option value="activityName,desc">Name Z-A</option>
+                </select>
+              </div>
+              <div className="min-w-[120px]">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Page Size</label>
+                <select 
+                  value={pagination.pageSize} 
+                  onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
                   {pageSizeOptions.map((size) => (
-                    <MenuItem key={size} value={size}>
+                    <option key={size} value={size}>
                       {size} per page
-                    </MenuItem>
+                    </option>
                   ))}
-                </Select>
-              </FormControl>
+                </select>
+              </div>
             </div>
           </div>
           {loading && (
             <div className="p-12 text-center">
-              <CircularProgress size={48} />
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               <p className="mt-4 text-slate-600 text-lg">Loading activities...</p>
             </div>
           )}
@@ -281,34 +278,33 @@ const MyActivities: React.FC = () => {
               </div>
               {activities.length > 0 && (
                 <div className="flex items-center justify-center p-6 border-t border-slate-100">
-                  <Button
+                  <button
                     onClick={() => handlePageChange(pagination.currentPage - 1)}
                     disabled={pagination.currentPage === 1}
-                    variant="outlined"
-                    sx={{ mx: 0.5 }}
+                    className="mx-1 px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     Previous
-                  </Button>
+                  </button>
                   {[...Array(pagination.totalPages)].map((_, index) => (
-                    <Button
+                    <button
                       key={index + 1}
                       onClick={() => handlePageChange(index + 1)}
-                      variant={
-                        pagination.currentPage === index + 1 ? "contained" : "outlined"
-                      }
-                      sx={{ mx: 0.5 }}
+                      className={`mx-1 px-3 py-1 rounded-md text-sm ${
+                        pagination.currentPage === index + 1 
+                          ? "bg-blue-600 text-white" 
+                          : "border border-gray-300 hover:bg-gray-50"
+                      }`}
                     >
                       {index + 1}
-                    </Button>
+                    </button>
                   ))}
-                  <Button
+                  <button
                     onClick={() => handlePageChange(pagination.currentPage + 1)}
                     disabled={pagination.currentPage === pagination.totalPages}
-                    variant="outlined"
-                    sx={{ mx: 0.5 }}
+                    className="mx-1 px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                   >
                     Next
-                  </Button>
+                  </button>
                 </div>
               )}
             </>

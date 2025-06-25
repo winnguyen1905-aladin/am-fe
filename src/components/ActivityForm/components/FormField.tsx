@@ -1,12 +1,33 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import {
   FormControl,
   InputLabel,
-  FormHelperText,
+  SelectChangeEvent,
 } from '@mui/material';
 import { StyledTextField, StyledSelect } from '../styled';
 
-const FormField = ({
+interface FormFieldProps {
+  name: string;
+  label: string;
+  value: any;
+  onChange: (e: any) => void;
+  required?: boolean;
+  type?: string;
+  disabled?: boolean;
+  multiline?: boolean;
+  rows?: number;
+  fullWidth?: boolean;
+  select?: boolean;
+  children?: ReactNode;
+  error?: boolean;
+  helperText?: ReactNode;
+  placeholder?: string;
+  InputLabelProps?: any;
+  inputProps?: any;
+  [key: string]: any;
+}
+
+const FormField: React.FC<FormFieldProps> = ({
   name,
   label,
   value,
@@ -19,47 +40,56 @@ const FormField = ({
   fullWidth = true,
   select = false,
   children,
-  error,
+  error = false,
   helperText,
-  ...props
+  placeholder,
+  InputLabelProps,
+  inputProps,
+  ...otherProps
 }) => {
-  const commonProps = {
-    fullWidth,
-    name,
-    label,
-    value: value || '',
-    onChange,
-    required,
-    disabled,
-    error: !!error,
-    helperText: error || helperText,
-    variant: 'outlined',
-    ...props,
-  };
+  if (select) {
+    const labelId = `${name}-label`;
+    return (
+      <FormControl fullWidth={fullWidth} error={error} disabled={disabled}>
+        <InputLabel id={labelId} required={required}>
+          {label}
+        </InputLabel>
+        <StyledSelect
+          labelId={labelId}
+          name={name}
+          value={value}
+          onChange={onChange as (event: SelectChangeEvent<unknown>, child: ReactNode) => void}
+          error={error}
+          disabled={disabled}
+          required={required}
+          {...otherProps}
+        >
+          {children}
+        </StyledSelect>
+        {helperText && <div style={{ color: error ? '#d32f2f' : '#666', fontSize: '0.75rem', marginTop: '3px' }}>{helperText}</div>}
+      </FormControl>
+    );
+  }
 
   return (
-    <FormControl fullWidth={fullWidth} error={!!error}>
-      {!select && (
-        <StyledTextField
-          type={type}
-          multiline={multiline}
-          rows={rows}
-          {...commonProps}
-        />
-      )}
-      {select && (
-        <>
-          <InputLabel id={`${name}-label`}>{label}</InputLabel>
-          <StyledSelect
-            labelId={`${name}-label`}
-            label={label}
-            {...commonProps}
-          >
-            {children}
-          </StyledSelect>
-        </>
-      )}
-    </FormControl>
+    <StyledTextField
+      name={name}
+      label={label}
+      value={value}
+      onChange={onChange as React.ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>}
+      required={required}
+      type={type}
+      disabled={disabled}
+      multiline={multiline}
+      rows={rows}
+      fullWidth={fullWidth}
+      error={error}
+      helperText={helperText}
+      placeholder={placeholder}
+      InputLabelProps={InputLabelProps}
+      inputProps={inputProps}
+      {...otherProps}
+    />
   );
 };
 

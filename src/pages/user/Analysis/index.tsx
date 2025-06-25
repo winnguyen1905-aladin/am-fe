@@ -1,23 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-    Container,
-    Grid,
-    Paper,
-    Box,
-    Typography,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
-    Button,
-    CircularProgress,
-    Divider,
-    TextField
-} from '@mui/material';
-import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import dayjs from 'dayjs';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import dayjs, { Dayjs } from 'dayjs';
 import { useParams } from 'react-router-dom';
 
 // Import chart components
@@ -32,13 +17,20 @@ import { studentStatisticsService } from '../../../services/studentStatisticsSer
 import { account } from '@/Context/user';
 
 const Analysis: React.FC = () => {
-    const [studentId, setStudentId] = useState<any>(null); // For viewing specific student's stats (admin/manager only)
+    const [studentId, setStudentId] = useState<number | null>(null);
     const [stats, setStats] = useState<any>(null);
     const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<any>(null);
+    const [error, setError] = useState<string | null>(null);
 
     // Filter state
-    const [filters, setFilters] = useState({
+    const [filters, setFilters] = useState<{
+        timePeriod: string;
+        activityCategory: string;
+        participationRole: string;
+        participationStatus: string;
+        startDate: Dayjs | null;
+        endDate: Dayjs | null;
+    }>({
         timePeriod: '',
         activityCategory: '',
         participationRole: '',
@@ -74,7 +66,7 @@ const Analysis: React.FC = () => {
     }, [studentId]);
 
     // Handle filter changes
-    const handleFilterChange = (field, value) => {
+    const handleFilterChange = (field: string, value: any) => {
         setFilters(prev => ({
             ...prev,
             [field]: value
@@ -96,8 +88,8 @@ const Analysis: React.FC = () => {
             if ((filterData.startDate || filterData.endDate) && !filterData.timePeriod) {
                 const data = await studentStatisticsService.getDateRangeStatistics(
                     studentId,
-                    filterData.startDate,
-                    filterData.endDate
+                    filterData.startDate || '',
+                    filterData.endDate || ''
                 );
                 setStats(data);
             } else {
@@ -146,7 +138,7 @@ const Analysis: React.FC = () => {
     };
 
     // Format data for charts
-    const prepareParticipationRoleData: React.FC = () => {
+    const prepareParticipationRoleData = () => {
         if (!stats) return [];
         return [
             { name: 'As Volunteer', value: stats.activitiesAsVolunteer || 0, color: '#8884d8' },
@@ -154,28 +146,28 @@ const Analysis: React.FC = () => {
         ];
     };
 
-    const prepareCategoryData: React.FC = () => {
+    const prepareCategoryData = () => {
         if (!stats?.activitiesByCategory) return [];
         const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff8042', '#0088fe'];
         return Object.entries(stats.activitiesByCategory || {}).map(([category, count], index) => ({
             name: formatCategoryName(category),
-            value: count,
+            value: count as number,
             color: colors[index % colors.length]
         }));
     };
 
-    const prepareMonthlyTrendData: React.FC = () => {
+    const prepareMonthlyTrendData = () => {
         if (!stats?.monthlyParticipationTrend) return [];
         return Object.entries(stats.monthlyParticipationTrend).map(([month, count]) => ({
             name: month,
-            activities: count,
+            activities: count as number,
         }));
     };
 
-    const prepareRecentActivitiesData: React.FC = () => {
+    const prepareRecentActivitiesData = () => {
         if (!stats || !stats.recentActivities) return [];
 
-        return stats.recentActivities.map(activity => ({
+        return stats.recentActivities.map((activity: any) => ({
             id: activity.activityId,
             name: activity.activityName,
             category: formatCategoryName(activity.activityCategory),
@@ -188,11 +180,11 @@ const Analysis: React.FC = () => {
     };
 
     // Helper functions to format enum values
-    const formatCategoryName: React.FC<any> = (category) => {
+    const formatCategoryName = (category: string) => {
         if (!category) return '';
 
         // Map enum values to display names
-        const categoryMap = {
+        const categoryMap: { [key: string]: string } = {
             'STUDENT_ORGANIZATION': 'Student Organization',
             'UNIVERSITY': 'University',
             'THIRD_PARTY': 'Third Party'
@@ -201,10 +193,10 @@ const Analysis: React.FC = () => {
         return categoryMap[category] || category;
     };
 
-    const formatRoleName: React.FC<any> = (role) => {
+    const formatRoleName = (role: string) => {
         if (!role) return '';
 
-        const roleMap = {
+        const roleMap: { [key: string]: string } = {
             'PARTICIPANT': 'Participant',
             'CONTRIBUTOR': 'Contributor'
         };
@@ -212,10 +204,10 @@ const Analysis: React.FC = () => {
         return roleMap[role] || role;
     };
 
-    const formatStatusName: React.FC<any> = (status) => {
+    const formatStatusName = (status: string) => {
         if (!status) return '';
 
-        const statusMap = {
+        const statusMap: { [key: string]: string } = {
             'UNVERIFIED': 'Unverified',
             'VERIFIED': 'Verified',
             'REJECTED': 'Rejected'
@@ -232,25 +224,24 @@ const Analysis: React.FC = () => {
         { id: 'status', label: 'Status', minWidth: 100 },
         { id: 'date', label: 'Date', minWidth: 100 },
         {
-            id: 'hours', label: 'Hours', minWidth: 80, align: 'right',
-            format: (value) => value?.toFixed(1) || '0'
+            id: 'hours', label: 'Hours', minWidth: 80, align: 'right' as const,
+            format: (value: any) => value?.toFixed(1) || '0'
         },
-        { id: 'score', label: 'Rating', minWidth: 80, align: 'right' }
+        { id: 'score', label: 'Rating', minWidth: 80, align: 'right' as const }
     ];
 
     return (
         <LocalizationProvider dateAdapter={AdapterDayjs}>
             <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 py-8">
-                <Container maxWidth="xl">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header Section */}
                     <div className="mb-8">
-                        <Typography variant="h4" component="h1"
-                            className="text-3xl font-bold text-gray-800 dark:text-white mb-2">
+                        <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">
                             {studentId ? 'Student Participation Analysis' : 'My Participation Analysis'}
-                        </Typography>
-                        <Typography className="text-gray-600 dark:text-gray-300">
+                        </h1>
+                        <p className="text-gray-600 dark:text-gray-300">
                             View and analyze your participation in activities
-                        </Typography>
+                        </p>
                     </div>
 
                     {/* Error Alert */}
@@ -263,7 +254,7 @@ const Analysis: React.FC = () => {
                                     </svg>
                                 </div>
                                 <div className="ml-3">
-                                    <Typography className="text-red-800">{error}</Typography>
+                                    <p className="text-red-800">{error}</p>
                                 </div>
                             </div>
                         </div>
@@ -274,28 +265,28 @@ const Analysis: React.FC = () => {
                         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                                 <div className="p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
-                                    <Typography className="text-sm text-blue-600 dark:text-blue-200">Student ID</Typography>
-                                    <Typography className="text-2xl font-bold text-blue-800 dark:text-blue-100">
+                                    <p className="text-sm text-blue-600 dark:text-blue-200">Student ID</p>
+                                    <p className="text-2xl font-bold text-blue-800 dark:text-blue-100">
                                         {stats.studentId}
-                                    </Typography>
+                                    </p>
                                 </div>
                                 <div className="p-4 bg-purple-50 dark:bg-purple-900 rounded-lg">
-                                    <Typography className="text-sm text-purple-600 dark:text-purple-200">Student Name</Typography>
-                                    <Typography className="text-2xl font-bold text-purple-800 dark:text-purple-100">
+                                    <p className="text-sm text-purple-600 dark:text-purple-200">Student Name</p>
+                                    <p className="text-2xl font-bold text-purple-800 dark:text-purple-100">
                                         {stats.studentName}
-                                    </Typography>
+                                    </p>
                                 </div>
                                 <div className="p-4 bg-green-50 dark:bg-green-900 rounded-lg">
-                                    <Typography className="text-sm text-green-600 dark:text-green-200">Total Score</Typography>
-                                    <Typography className="text-2xl font-bold text-green-800 dark:text-green-100">
+                                    <p className="text-sm text-green-600 dark:text-green-200">Total Score</p>
+                                    <p className="text-2xl font-bold text-green-800 dark:text-green-100">
                                         {stats.totalTrainingScore?.toFixed(1) || '0.0'}
-                                    </Typography>
+                                    </p>
                                 </div>
                                 <div className="p-4 bg-amber-50 dark:bg-amber-900 rounded-lg">
-                                    <Typography className="text-sm text-amber-600 dark:text-amber-200">Total Hours</Typography>
-                                    <Typography className="text-2xl font-bold text-amber-800 dark:text-amber-100">
+                                    <p className="text-sm text-amber-600 dark:text-amber-200">Total Hours</p>
+                                    <p className="text-2xl font-bold text-amber-800 dark:text-amber-100">
                                         {stats.totalParticipationHours?.toFixed(1) || '0.0'}
-                                    </Typography>
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -307,10 +298,10 @@ const Analysis: React.FC = () => {
                             <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-lg p-6">
                                 <div className="flex justify-between items-start">
                                     <div>
-                                        <Typography className="text-white text-sm">Total Activities</Typography>
-                                        <Typography className="text-white text-3xl font-bold mt-2">
+                                        <p className="text-white text-sm">Total Activities</p>
+                                        <p className="text-white text-3xl font-bold mt-2">
                                             {stats.totalActivitiesParticipated}
-                                        </Typography>
+                                        </p>
                                     </div>
                                     <div className="bg-blue-400 rounded-lg p-3">
                                         <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -333,9 +324,9 @@ const Analysis: React.FC = () => {
                             {/* Recent Activities Table with enhanced styling */}
                             {stats.recentActivities && stats.recentActivities.length > 0 && (
                                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 col-span-full">
-                                    <Typography variant="h6" className="text-gray-800 dark:text-white mb-4">
+                                    <h2 className="text-xl font-semibold text-gray-800 dark:text-white mb-4">
                                         Recent Activities
-                                    </Typography>
+                                    </h2>
                                     <div className="overflow-x-auto">
                                         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                                             <thead className="bg-gray-50 dark:bg-gray-700">
@@ -361,7 +352,7 @@ const Analysis: React.FC = () => {
                                                 </tr>
                                             </thead>
                                             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                                {stats.recentActivities.map((activity) => (
+                                                {stats.recentActivities.map((activity: any) => (
                                                     <tr key={activity.participationId} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                                                         <td className="px-6 py-4 whitespace-nowrap">
                                                             <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -446,7 +437,7 @@ const Analysis: React.FC = () => {
                             )}
                         </>
                     )}
-                </Container>
+                </div>
             </div>
         </LocalizationProvider>
     );

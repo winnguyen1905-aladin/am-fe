@@ -2,18 +2,20 @@ import React, { useState, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Icon } from 'leaflet';
-import { Box, TextField, CircularProgress, Alert } from '@mui/material';
+import { TextField, CircularProgress, Alert } from '@mui/material';
 import debounce from 'lodash/debounce';
 
 // Fix Leaflet marker icon issue
+// @ts-ignore
 delete Icon.Default.prototype._getIconUrl;
+// @ts-ignore
 Icon.Default.mergeOptions({
   iconRetinaUrl: require('leaflet/dist/images/marker-icon-2x.png'),
   iconUrl: require('leaflet/dist/images/marker-icon.png'),
   shadowUrl: require('leaflet/dist/images/marker-shadow.png'),
 });
 
-const LocationMarker = ({ position, onLocationSelect }) => {
+const LocationMarker = ({ position, onLocationSelect }: { position: [number, number], onLocationSelect: (location: { latitude: number, longitude: number, address: string }) => void }) => {
   const map = useMapEvents({
     click: async (e) => {
       const { lat, lng } = e.latlng;
@@ -54,13 +56,13 @@ const LocationMarker = ({ position, onLocationSelect }) => {
   return position ? <Marker position={position} /> : null;
 };
 
-const MapLocationPicker = ({ onLocationSelect }) => {
+const MapLocationPicker = ({ onLocationSelect }: { onLocationSelect: (location: { latitude: number, longitude: number, address: string }) => void }) => {
   const [position, setPosition] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<any>(null);
 
-  const handleLocationSelect = async (location) => {
+  const handleLocationSelect = async (location: { latitude: number, longitude: number, address: string }) => {
     setPosition([location.latitude, location.longitude]);
     onLocationSelect(location);
   };
@@ -110,14 +112,14 @@ const MapLocationPicker = ({ onLocationSelect }) => {
     []
   );
 
-  const handleSearchChange: React.FC<any> = (e) => {
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchQuery(value);
     debouncedSearch(value);
   };
 
   return (
-    <Box className="space-y-4">
+    <div className="flex flex-col gap-2 space-y-4">  
       <form onSubmit={(e) => e.preventDefault()} className="flex gap-2 relative">
         <TextField
           fullWidth
@@ -141,7 +143,7 @@ const MapLocationPicker = ({ onLocationSelect }) => {
           {error}
         </Alert>
       )}
-      <Box className="h-[400px] rounded-lg overflow-hidden">
+      <div className="h-[400px] rounded-lg overflow-hidden">
         <MapContainer
           center={[21.0285, 105.8542]} // Default center (Hanoi)
           zoom={13}
@@ -153,8 +155,8 @@ const MapLocationPicker = ({ onLocationSelect }) => {
           />
           <LocationMarker position={position} onLocationSelect={handleLocationSelect} />
         </MapContainer>
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 };
 

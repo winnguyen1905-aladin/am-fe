@@ -1,24 +1,40 @@
 import React from 'react';
-import { Box, Typography, IconButton, Grid } from '@mui/material';
+import { Box, Typography, IconButton, Grid, MenuItem } from '@mui/material';
 import { Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { StyledButton, StyledTextarea, ScheduleItem, ScheduleHeader } from '../styled';
+import { StyledButton, ScheduleItem, ScheduleHeader } from '../styled';
 import FormField from './FormField';
 
-const ScheduleSection = ({
+interface Schedule {
+  start_time: Date | null;
+  end_time: Date | null;
+  activity_description: string;
+  status: string;
+  location: string;
+}
+
+interface ScheduleSectionProps {
+  schedules: Schedule[];
+  onScheduleChange: (index: number, field: string, value: any) => void;
+  onAddSchedule: () => void;
+  onRemoveSchedule: (index: number) => void;
+  errors?: any;
+}
+
+const ScheduleSection: React.FC<ScheduleSectionProps> = ({
   schedules,
   onScheduleChange,
   onAddSchedule,
   onRemoveSchedule,
   errors = {},
 }) => {
-  const handleDateTimeChange = (index, field) => (date) => {
+  const handleDateTimeChange = (index: number, field: string) => (date: Date | null) => {
     onScheduleChange(index, field, date);
   };
 
-  const handleInputChange = (index, field) => (e) => {
+  const handleInputChange = (index: number, field: string) => (e: any) => {
     onScheduleChange(index, field, e.target.value);
   };
 
@@ -28,7 +44,7 @@ const ScheduleSection = ({
         Activity Schedules
       </Typography>
       
-      {schedules.map((schedule, index) => (
+      {schedules.map((schedule: Schedule, index: number) => (
         <ScheduleItem key={index}>
           <ScheduleHeader>
             <Typography variant="subtitle1">
@@ -52,15 +68,14 @@ const ScheduleSection = ({
                   label="Start Time"
                   value={schedule.start_time}
                   onChange={handleDateTimeChange(index, 'start_time')}
-                  renderInput={(params) => (
-                    <FormField
-                      {...params}
-                      fullWidth
-                      required
-                      error={errors[`schedules[${index}].start_time`]}
-                      helperText={errors[`schedules[${index}].start_time`]}
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      error: !!(errors && errors[`schedules[${index}].start_time`]),
+                      helperText: errors && errors[`schedules[${index}].start_time`]
+                    }
+                  }}
                 />
               </Grid>
               <Grid item xs={12} md={6}>
@@ -68,15 +83,14 @@ const ScheduleSection = ({
                   label="End Time"
                   value={schedule.end_time}
                   onChange={handleDateTimeChange(index, 'end_time')}
-                  renderInput={(params) => (
-                    <FormField
-                      {...params}
-                      fullWidth
-                      required
-                      error={errors[`schedules[${index}].end_time`]}
-                      helperText={errors[`schedules[${index}].end_time`]}
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      error: !!(errors && errors[`schedules[${index}].end_time`]),
+                      helperText: errors && errors[`schedules[${index}].end_time`]
+                    }
+                  }}
                 />
               </Grid>
             </Grid>
@@ -84,39 +98,42 @@ const ScheduleSection = ({
           
           <Box mt={2}>
             <FormField
+              name={`schedule-description-${index}`}
               label="Schedule Description"
               value={schedule.activity_description}
               onChange={handleInputChange(index, 'activity_description')}
               multiline
               rows={3}
               required
-              error={errors[`schedules[${index}].activity_description`]}
-              helperText={errors[`schedules[${index}].activity_description`]}
+              error={!!(errors && errors[`schedules[${index}].activity_description`])}
+              helperText={errors && errors[`schedules[${index}].activity_description`]}
             />
           </Box>
           
           <Box mt={2}>
             <FormField
+              name={`schedule-location-${index}`}
               label="Location"
               value={schedule.location}
               onChange={handleInputChange(index, 'location')}
               required
-              error={errors[`schedules[${index}].location`]}
-              helperText={errors[`schedules[${index}].location`]}
+              error={!!(errors && errors[`schedules[${index}].location`])}
+              helperText={errors && errors[`schedules[${index}].location`]}
             />
           </Box>
           
           <Box mt={2}>
             <FormField
+              name={`schedule-status-${index}`}
               select
               label="Status"
               value={schedule.status}
               onChange={handleInputChange(index, 'status')}
               required
             >
-              <option value="WAITING_TO_START">Waiting to Start</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
+              <MenuItem value="WAITING_TO_START">Waiting to Start</MenuItem>
+              <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+              <MenuItem value="COMPLETED">Completed</MenuItem>
             </FormField>
           </Box>
         </ScheduleItem>

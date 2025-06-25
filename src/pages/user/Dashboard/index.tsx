@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from "react";
 "use client";
 
-import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { LocalizationProvider } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -16,22 +15,61 @@ import {
   FaFilter,
   FaChartLine,
   FaBell,
+  FaChevronDown,
 } from "react-icons/fa";
-import {
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Grid,
-  Paper,
-  IconButton,
-  Collapse,
-  Button,
-  Pagination,
-  Box,
-} from "@mui/material";
 import { DateTimePicker } from "@mui/x-date-pickers";
+
+// Custom Pagination component
+const Pagination = ({ 
+  currentPage, 
+  totalPages, 
+  onPageChange 
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+    if (totalPages <= 5) return i + 1;
+    if (currentPage <= 3) return i + 1;
+    if (currentPage >= totalPages - 2) return totalPages - 4 + i;
+    return currentPage - 2 + i;
+  });
+  
+  return (
+    <div className="flex items-center space-x-1">
+      <button
+        onClick={() => onPageChange(1)}
+        disabled={currentPage === 1}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        First
+      </button>
+      
+      {pages.map(page => (
+        <button
+          key={page}
+          onClick={() => onPageChange(page)}
+          className={`px-3 py-1.5 text-sm rounded-md ${
+            page === currentPage 
+              ? "bg-blue-600 text-white" 
+              : "text-gray-700 hover:bg-gray-100"
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+      
+      <button
+        onClick={() => onPageChange(totalPages)}
+        disabled={currentPage === totalPages}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Last
+      </button>
+    </div>
+  );
+};
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -42,7 +80,7 @@ const Dashboard: React.FC = () => {
   const [error, setError] = useState<any>(null);
 
   const [pagination, setPagination] = useState({
-    page: 1, // 1-based for UI consistency
+    page: 1,
     totalPages: 1,
     size: 6,
   });
@@ -63,7 +101,21 @@ const Dashboard: React.FC = () => {
     "CANCELLED",
   ];
 
-  const [searchParams, setSearchParams] = useState({
+  const [searchParams, setSearchParams] = useState<{
+    activityName: string;
+    activityCategory: string;
+    activityStatus: string;
+    organizationName: string;
+    startDateFrom: Date | null;
+    startDateTo: Date | null;
+    endDateFrom: Date | null;
+    endDateTo: Date | null;
+    minAttendanceScoreUnit: string;
+    maxAttendanceScoreUnit: string;
+    minCapacityLimit: string;
+    maxCapacityLimit: string;
+    activityVenue: string;
+  }>({
     activityName: "",
     activityCategory: "",
     activityStatus: "",
@@ -88,16 +140,16 @@ const Dashboard: React.FC = () => {
       return;
     }
     setUser(JSON.parse(userData));
-    fetchActivities(); // Reads page and size from state
+    fetchActivities();
   }, [
     navigate,
-    pagination.page, // Updated dependency
-    pagination.size, // Updated dependency
+    pagination.page,
+    pagination.size,
     sort,
     searchParams,
   ]);
 
-  const handleSearchParamChange = (param) => (event) => {
+  const handleSearchParamChange = (param: string) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setSearchParams((prev) => ({
       ...prev,
       [param]: event.target.value,
@@ -110,7 +162,7 @@ const Dashboard: React.FC = () => {
 
       // Build query parameters
       const queryParams = new URLSearchParams({
-        page: (pagination.page - 1).toString(), // API expects 0-based page
+        page: (pagination.page - 1).toString(),
         size: pagination.size.toString(),
         sort: `${sort.field},${sort.direction}`,
       });
@@ -137,11 +189,11 @@ const Dashboard: React.FC = () => {
         }
       );
       const data = await response.json();
-      console.log('API Response:', data); // Debug log
+      console.log('API Response:', data);
       
       if (data.status_code === 200 && data.data) {
         // Transform response data from snake_case to camelCase
-        const transformedActivities = data.data.results?.map((activity) => ({
+        const transformedActivities = data.data.results?.map((activity: any) => ({
           id: activity.id,
           activityName: activity.activity_name,
           description: activity.description,
@@ -172,34 +224,34 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleLogout: React.FC = () => {
+  const handleLogout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("user");
     navigate("/auth/login");
   };
 
-  const handlePageChange = (event, value) => {
+  const handlePageChange = (value: number) => {
     setPagination((prev) => ({
       ...prev,
-      page: value, // MUI Pagination provides 1-based value
+      page: value,
     }));
   };
 
-  const handleSortChange: React.FC<any> = (event) => {
+  const handleSortChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const [field, direction] = event.target.value.split(",");
     setSort({ field, direction });
   };
 
-  const handlePageSizeChange: React.FC<any> = (event) => {
+  const handlePageSizeChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newSize = Number(event.target.value);
     setPagination((prev) => ({
       ...prev,
       size: newSize,
-      page: 1, // Reset to first page (1-based)
+      page: 1,
     }));
   };
 
-  const formatDate: React.FC<any> = (dateString) => {
+  const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
@@ -209,7 +261,7 @@ const Dashboard: React.FC = () => {
     });
   };
 
-  const getStatusColor: React.FC<any> = (status) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case "PENDING":
         return "border-orange-500 text-orange-500 bg-orange-50 dark:bg-orange-900 dark:text-orange-300";
@@ -226,7 +278,7 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const getCategoryStyle: React.FC<any> = (category) => {
+  const getCategoryStyle = (category: string) => {
     switch (category) {
       case "THIRD_PARTY":
         return "bg-purple-100 text-purple-800 border-purple-300";
@@ -239,7 +291,7 @@ const Dashboard: React.FC = () => {
     }
   };
 
-  const handleActivityClick: React.FC<any> = (id) => {
+  const handleActivityClick = (id: number) => {
     navigate(`/activities/${id}`);
   };
 
@@ -256,7 +308,6 @@ const Dashboard: React.FC = () => {
                 Welcome to your dashboard, {user?.name || "My Friend !"}
               </p>
             </div>
-
           </div>
         </header>
 
@@ -295,155 +346,142 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <Paper className="mb-6 p-4 bg-gray-50 dark:bg-slate-700 shadow-sm">
+        <div className="mb-6 p-4 bg-gray-50 dark:bg-slate-700 shadow-sm rounded-lg">
           <div className="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
-            <Grid item xs={12} sm={6}>
-              <div className="bg-gradient-to-r from-green-500 via-teal-500 to-cyan-500 rounded-lg hover:scale-[1.01] transition-transform">
-                <TextField
-                  label="Search Activity Name"
-                  variant="outlined"
-                  size="small"
-                  value={searchParams.activityName}
-                  onChange={handleSearchParamChange("activityName")}
-                  className="rounded-lg bg-white dark:bg-slate-700 hover:shadow-lg transition-shadow"
-                  InputProps={{
-                    startAdornment: (
-                      <FaSearch className="mr-2 text-gray-400" />
-                    ),
-                  }}
-                />
+            <div className="w-full md:w-1/2">
+              <div className="bg-gradient-to-r from-green-500 via-teal-500 to-cyan-500 rounded-lg hover:scale-[1.01] transition-transform p-0.5">
+                <div className="relative bg-white dark:bg-slate-700 rounded-lg">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <FaSearch className="text-gray-400" />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Search Activity Name"
+                    value={searchParams.activityName}
+                    onChange={handleSearchParamChange("activityName")}
+                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                  />
+                </div>
               </div>
-            </Grid>
-            <Button
-              variant="outlined"
-              startIcon={<FaFilter />}
+            </div>
+            <button
               onClick={() => setShowFilters(!showFilters)}
-              className="w-full md:w-auto"
-              size="small"
+              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:border-slate-600 dark:hover:bg-slate-600 transition-colors w-full md:w-auto"
             >
+              <FaFilter />
               {showFilters ? "Hide Filters" : "Show Filters"}
-            </Button>
+              <FaChevronDown className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+            </button>
           </div>
 
-          <Collapse in={showFilters}>
-            <div className="filter-form">
-              <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={4}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel>Category</InputLabel>
-                    <Select
-                      value={searchParams.activityCategory}
-                      onChange={handleSearchParamChange("activityCategory")}
-                      label="Category"
-                    >
-                      <MenuItem value="">All</MenuItem>
-                      {ACTIVITY_CATEGORIES.map((category) => (
-                        <MenuItem key={category} value={category}>
-                          {category.replace(/_/g, " ")}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
+          <div className={`filter-form overflow-hidden transition-all duration-300 ${showFilters ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 pt-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Category</label>
+                <select
+                  value={searchParams.activityCategory}
+                  onChange={handleSearchParamChange("activityCategory")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                >
+                  <option value="">All</option>
+                  {ACTIVITY_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {category.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <FormControl fullWidth size="small">
-                    <InputLabel>Status</InputLabel>
-                    <Select
-                      value={searchParams.activityStatus}
-                      onChange={handleSearchParamChange("activityStatus")}
-                      label="Status"
-                      displayEmpty
-                    >
-                      <MenuItem value="">
-                        <em>All Statuses</em>
-                      </MenuItem>
-                      {["PUBLISHED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].map((status) => (
-                        <MenuItem key={status} value={status}>
-                          {status.replace(/_/g, " ")}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                <select
+                  value={searchParams.activityStatus}
+                  onChange={handleSearchParamChange("activityStatus")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                >
+                  <option value="">All Statuses</option>
+                  {["PUBLISHED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].map((status) => (
+                    <option key={status} value={status}>
+                      {status.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <TextField
-                    fullWidth
-                    label="Organization"
-                    size="small"
-                    value={searchParams.organizationName}
-                    onChange={handleSearchParamChange("organizationName")}
-                  />
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Organization</label>
+                <input
+                  type="text"
+                  placeholder="Organization"
+                  value={searchParams.organizationName}
+                  onChange={handleSearchParamChange("organizationName")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                />
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <TextField
-                    fullWidth
-                    label="Venue"
-                    size="small"
-                    value={searchParams.activityVenue}
-                    onChange={handleSearchParamChange("activityVenue")}
-                  />
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Venue</label>
+                <input
+                  type="text"
+                  placeholder="Venue"
+                  value={searchParams.activityVenue}
+                  onChange={handleSearchParamChange("activityVenue")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                />
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <DateTimePicker
-                    label="Start Date From"
-                    value={searchParams.startDateFrom}
-                    onChange={(date) =>
-                      setSearchParams((prev) => ({
-                        ...prev,
-                        startDateFrom: date,
-                      }))
-                    }
-                    renderInput={(params) => (
-                      <TextField {...params} fullWidth size="small" />
-                    )}
-                  />
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Date From</label>
+                <DateTimePicker
+                  value={searchParams.startDateFrom}
+                  onChange={(date) =>
+                    setSearchParams((prev) => ({
+                      ...prev,
+                      startDateFrom: date,
+                    }))
+                  }
+                  className="w-full"
+                />
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <DateTimePicker
-                    label="Start Date To"
-                    value={searchParams.startDateTo}
-                    onChange={(date) =>
-                      setSearchParams((prev) => ({
-                        ...prev,
-                        startDateTo: date,
-                      }))
-                    }
-                    renderInput={(params) => (
-                      <TextField {...params} fullWidth size="small" />
-                    )}
-                  />
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Start Date To</label>
+                <DateTimePicker
+                  value={searchParams.startDateTo}
+                  onChange={(date) =>
+                    setSearchParams((prev) => ({
+                      ...prev,
+                      startDateTo: date,
+                    }))
+                  }
+                  className="w-full"
+                />
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <TextField
-                    fullWidth
-                    label="Min Capacity"
-                    type="number"
-                    size="small"
-                    value={searchParams.minCapacityLimit}
-                    onChange={handleSearchParamChange("minCapacityLimit")}
-                  />
-                </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Min Capacity</label>
+                <input
+                  type="number"
+                  placeholder="Min Capacity"
+                  value={searchParams.minCapacityLimit}
+                  onChange={handleSearchParamChange("minCapacityLimit")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                />
+              </div>
 
-                <Grid item xs={12} sm={6} md={4}>
-                  <TextField
-                    fullWidth
-                    label="Max Capacity"
-                    type="number"
-                    size="small"
-                    value={searchParams.maxCapacityLimit}
-                    onChange={handleSearchParamChange("maxCapacityLimit")}
-                  />
-                </Grid>
-              </Grid>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Capacity</label>
+                <input
+                  type="number"
+                  placeholder="Max Capacity"
+                  value={searchParams.maxCapacityLimit}
+                  onChange={handleSearchParamChange("maxCapacityLimit")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
+                />
+              </div>
             </div>
-          </Collapse>
-        </Paper>
+          </div>
+        </div>
 
         {loading && (
           <div className="flex justify-center items-center h-64">
@@ -533,31 +571,26 @@ const Dashboard: React.FC = () => {
 
             {activities.length > 0 && (
               <div className="pagination-container">
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 3 }}>
-                  <Box>
-                    <FormControl variant="outlined" size="small" sx={{ minWidth: 120 }}>
-                      <Select
-                        value={pagination.size}
-                        onChange={handlePageSizeChange}
-                        displayEmpty
-                      >
-                        {pageSizeOptions.map((size) => (
-                          <MenuItem key={size} value={size}>
-                            {size} per page
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                  </Box>
+                <div className="flex justify-between items-center mt-6">
+                  <div>
+                    <select
+                      value={pagination.size}
+                      onChange={handlePageSizeChange}
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-slate-700 dark:border-slate-600 dark:text-white min-w-[120px]"
+                    >
+                      {pageSizeOptions.map((size) => (
+                        <option key={size} value={size}>
+                          {size} per page
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <Pagination
-                    count={pagination.totalPages}
-                    page={pagination.page} // Already 1-based
-                    onChange={handlePageChange}
-                    color="primary"
-                    showFirstButton
-                    showLastButton
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    onPageChange={handlePageChange}
                   />
-                </Box>
+                </div>
               </div>
             )}
           </>

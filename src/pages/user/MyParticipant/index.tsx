@@ -1,27 +1,93 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  TextField,
-  Button,
-  CircularProgress,
-  Box,
-  Pagination,
-} from "@mui/material";
-import {
   AccessTime as AccessTimeIcon,
   LocationOn as LocationOnIcon,
   Event as EventIcon,
   ErrorOutline as ErrorOutlineIcon,
   EventBusy as EventBusyIcon,
-  FaMapMarkerAlt,
-  FaClock,
-  FaUsers,
-  FaCalendarTimes,
 } from "@mui/icons-material";
+
+// Custom Chip component
+const Chip = ({ 
+  label, 
+  color = "default", 
+  size = "medium",
+  className = ""
+}: {
+  label: string;
+  color?: "success" | "warning" | "error" | "default" | "primary";
+  size?: "small" | "medium";
+  className?: string;
+}) => {
+  const sizeClasses = size === "small" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-sm";
+  
+  const colorClasses = {
+    success: "bg-green-100 text-green-800",
+    warning: "bg-yellow-100 text-yellow-800",
+    error: "bg-red-100 text-red-800",
+    primary: "bg-blue-100 text-blue-800",
+    default: "bg-gray-100 text-gray-800"
+  };
+
+  return (
+    <span className={`inline-flex items-center rounded-full font-medium ${sizeClasses} ${colorClasses[color]} ${className}`}>
+      {label}
+    </span>
+  );
+};
+
+// Custom Pagination component
+const Pagination = ({ 
+  currentPage, 
+  totalPages, 
+  onPageChange 
+}: {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+    if (totalPages <= 5) return i + 1;
+    if (currentPage <= 3) return i + 1;
+    if (currentPage >= totalPages - 2) return totalPages - 4 + i;
+    return currentPage - 2 + i;
+  });
+  
+  return (
+    <div className="flex items-center space-x-1">
+      <button
+        onClick={() => onPageChange(1)}
+        disabled={currentPage === 1}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        First
+      </button>
+      
+      {pages.map(page => (
+        <button
+          key={page}
+          onClick={() => onPageChange(page)}
+          className={`px-3 py-1.5 text-sm rounded-md ${
+            page === currentPage 
+              ? "bg-blue-600 text-white" 
+              : "text-gray-700 hover:bg-gray-100"
+          }`}
+        >
+          {page}
+        </button>
+      ))}
+      
+      <button
+        onClick={() => onPageChange(totalPages)}
+        disabled={currentPage === totalPages}
+        className="px-3 py-1.5 text-sm rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Last
+      </button>
+    </div>
+  );
+};
 
 const MyParticipant: React.FC = () => {
   const [participants, setParticipants] = useState<any[]>([]);
@@ -30,7 +96,7 @@ const MyParticipant: React.FC = () => {
 
   const [filters, setFilters] = useState({
     page: 1,
-    size: 6, // Default page size set to 5 for practicality
+    size: 6,
     participantRole: "PARTICIPANT",
     participantStatus: "",
     registeredBefore: "",
@@ -47,14 +113,17 @@ const MyParticipant: React.FC = () => {
   }, [filters]);
 
   const fetchParticipants = async () => {
-
     setLoading(true);
     setError(null);
 
     try {
       const token = localStorage.getItem("access_token");
       const queryParams = new URLSearchParams({
-        ...filters,
+        page: String(filters.page),
+        size: String(filters.size),
+        participantRole: filters.participantRole,
+        participantStatus: filters.participantStatus,
+        sort: filters.sort,
         registeredAfter: filters.registeredAfter
           ? new Date(filters.registeredAfter).toISOString()
           : "",
@@ -62,6 +131,7 @@ const MyParticipant: React.FC = () => {
           ? new Date(filters.registeredBefore).toISOString()
           : "",
       }).toString();
+      
       const response = await fetch(
         `http://localhost:8080/participants?${queryParams}`,
         {
@@ -74,7 +144,7 @@ const MyParticipant: React.FC = () => {
       );
       const data = await response.json();
       if (data.status_code === 200) {
-        const transformedResults = data.data.results.map((item) => ({
+        const transformedResults = data.data.results.map((item: any) => ({
           id: item.id,
           activityName: item.activity_name,
           activityCategory: item.activity_category,
@@ -99,17 +169,15 @@ const MyParticipant: React.FC = () => {
     }
   };
 
-  const handleFilterChange = (e: React.ChangeEvent<{ name?: string; value: unknown }>) => {
-    const { name, value } = e.target;
-    setFilters((prev) => ({ ...prev, [name!]: value, page: 1 }));
+  const handleFilterChange = (name: string, value: string) => {
+    setFilters((prev) => ({ ...prev, [name]: value, page: 1 }));
   };
 
-  const handlePageChange = (event: React.ChangeEvent<unknown>, newPage: number) => {
+  const handlePageChange = (newPage: number) => {
     setFilters((prev) => ({ ...prev, page: newPage }));
   };
 
-  const handlePageSizeChange = (e: React.ChangeEvent<{ value: unknown }>) => {
-    const newSize = Number(e.target.value);
+  const handlePageSizeChange = (newSize: number) => {
     setFilters((prev) => ({ ...prev, size: newSize, page: 1 }));
   };
 
@@ -214,14 +282,12 @@ const MyParticipant: React.FC = () => {
             <h2 className="text-xl font-bold text-slate-900">
               My Active Activities
             </h2>
-            <Button
-              variant="outlined"
-              size="small"
+            <button
               onClick={() => navigate('/activities')}
-              className="text-primary-600 hover:bg-primary-50"
+              className="px-4 py-2 text-sm border border-blue-600 text-blue-600 rounded-md hover:bg-blue-50 transition-colors"
             >
               View All Activities
-            </Button>
+            </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {participants
@@ -266,17 +332,15 @@ const MyParticipant: React.FC = () => {
                     </span>
                   </div>
                   {participant.participationRole === "CONTRIBUTOR" && (
-                    <Button
-                      variant="outlined"
-                      size="small"
+                    <button
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate(`/admin/activities/${participant.activity_id}/participants`);
                       }}
-                      sx={{ mt: 2, width: '100%' }}
+                      className="mt-2 w-full px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                     >
                       Manage Participants
-                    </Button>
+                    </button>
                   )}
                 </div>
               ))}
@@ -295,63 +359,75 @@ const MyParticipant: React.FC = () => {
         {/* Existing filter form */}
         <div className="bg-white rounded-xl shadow-md border border-slate-100 p-6 mb-6">
           <div className="flex flex-wrap gap-4">
-            <FormControl sx={{ minWidth: 120 }}>
-              <InputLabel>Sort By</InputLabel>
-              <Select
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Sort By</label>
+              <select
                 name="sort"
                 value={filters.sort}
-                onChange={handleFilterChange}
+                onChange={(e) => handleFilterChange("sort", e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
-                <MenuItem value="registeredAt,desc">Latest Registration</MenuItem>
-                <MenuItem value="registeredAt,asc">Earliest Registration</MenuItem>
-                <MenuItem value="activityName,asc">Activity Name A-Z</MenuItem>
-                <MenuItem value="activityName,desc">Activity Name Z-A</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl sx={{ minWidth: 120 }}>
-              <InputLabel>Role</InputLabel>
-              <Select
-                name="participationRole"
-                value={filters.participationRole}
-                onChange={handleFilterChange}
+                <option value="registeredAt,desc">Latest Registration</option>
+                <option value="registeredAt,asc">Earliest Registration</option>
+                <option value="activityName,asc">Activity Name A-Z</option>
+                <option value="activityName,desc">Activity Name Z-A</option>
+              </select>
+            </div>
+            
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+              <select
+                name="participantRole"
+                value={filters.participantRole}
+                onChange={(e) => handleFilterChange("participantRole", e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
-                <MenuItem value="PARTICIPANT">Participant</MenuItem>
-                <MenuItem value="CONTRIBUTOR">Contributor</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl sx={{ minWidth: 120 }}>
-              <InputLabel>Status</InputLabel>
-              <Select
-                name="participationStatus"
-                value={filters.participationStatus}
-                onChange={handleFilterChange}
+                <option value="PARTICIPANT">Participant</option>
+                <option value="CONTRIBUTOR">Contributor</option>
+              </select>
+            </div>
+            
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select
+                name="participantStatus"
+                value={filters.participantStatus}
+                onChange={(e) => handleFilterChange("participantStatus", e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
-                <MenuItem value="">All Statuses</MenuItem>
-                <MenuItem value="VERIFIED">Verified</MenuItem>
-                <MenuItem value="UNVERIFIED">Unverified</MenuItem>
-              </Select>
-            </FormControl>
-            <TextField
-              label="Registered After"
-              type="datetime-local"
-              name="registeredAfter"
-              value={filters.registeredAfter}
-              onChange={handleFilterChange}
-              InputLabelProps={{ shrink: true }}
-            />
-            <TextField
-              label="Registered Before"
-              type="datetime-local"
-              name="registeredBefore"
-              value={filters.registeredBefore}
-              onChange={handleFilterChange}
-              InputLabelProps={{ shrink: true }}
-            />
+                <option value="">All Statuses</option>
+                <option value="VERIFIED">Verified</option>
+                <option value="UNVERIFIED">Unverified</option>
+              </select>
+            </div>
+            
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Registered After</label>
+              <input
+                type="datetime-local"
+                name="registeredAfter"
+                value={filters.registeredAfter}
+                onChange={(e) => handleFilterChange("registeredAfter", e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+            
+            <div className="min-w-[200px]">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Registered Before</label>
+              <input
+                type="datetime-local"
+                name="registeredBefore"
+                value={filters.registeredBefore}
+                onChange={(e) => handleFilterChange("registeredBefore", e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
           </div>
         </div>
+
         {loading ? (
           <div className="p-12 text-center">
-            <CircularProgress size={48} />
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
             <p className="mt-4 text-slate-600 text-lg">Loading participants...</p>
           </div>
         ) : error ? (
@@ -412,39 +488,30 @@ const MyParticipant: React.FC = () => {
                     </span>
                   </div>
                   {participant.participationRole === "CONTRIBUTOR" && (
-                    <Button
-                      variant="outlined"
-                      size="small"
+                    <button
                       onClick={(e) => {
                         e.stopPropagation();
                         navigate(`/admin/activities/${participant.activity_id}/participants`);
                       }}
-                      sx={{ mt: 2 }}
+                      className="mt-2 px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                     >
                       Manage Participants
-                    </Button>
+                    </button>
                   )}
                 </div>
               </div>
             ))}
           </div>
         )}
+        
         {totalPages > 1 && (
-          <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
+          <div className="mt-6 flex justify-center">
             <Pagination
-              count={totalPages}
-              page={filters.page}
-              onChange={handlePageChange}
-              color="primary"
-              showFirstButton
-              showLastButton
-              sx={{
-                '& .MuiPagination-ul': {
-                  flexWrap: 'nowrap',
-                },
-              }}
+              currentPage={filters.page}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
             />
-          </Box>
+          </div>
         )}
       </main>
     </div>

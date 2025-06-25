@@ -177,9 +177,9 @@ const ActivityParticipantManagement = ({
       const response = await fetch(
         `http://localhost:8080/activities/${activityId}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         }
       );
       const data = await response.json();
@@ -207,9 +207,9 @@ const ActivityParticipantManagement = ({
       const response = await fetch(
         `http://localhost:8080/participants?${queryString}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         }
       );
 
@@ -347,10 +347,10 @@ const ActivityParticipantManagement = ({
               {activity?.activity_name || "Participant Management"}
             </h2>
             <button
-              onClick={onClose}
+            onClick={onClose}
               className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              <CloseIcon />
+          >
+            <CloseIcon />
             </button>
           </div>
         </div>
@@ -362,10 +362,10 @@ const ActivityParticipantManagement = ({
             <div className="detail-header mb-6">
               <div className="header-content">
                 <h1 className="text-3xl font-bold text-gray-900 mb-4">
-                  {activity.activity_name}
+                {activity.activity_name}
                 </h1>
                 <div className="status-wrapper">
-                  <Chip
+                <Chip
                     label={
                       activity.activity_status
                         ? activity.activity_status.replace(/_/g, " ")
@@ -374,7 +374,7 @@ const ActivityParticipantManagement = ({
                     className={`text-sm px-4 py-2 ${getActivityStatusClass(
                       activity.activity_status || ""
                     )}`}
-                  />
+                />
                 </div>
               </div>
             </div>
@@ -409,10 +409,10 @@ const ActivityParticipantManagement = ({
 
             {/* Tab Content */}
             <div className="tab-content mt-4">
-              {activeTab === 0 ? (
+            {activeTab === 0 ? (
                 <div className="main-info">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                    Activity Information
+                  Activity Information
                   </h3>
                   <div className="border-b border-gray-200 mb-6"></div>
 
@@ -420,7 +420,7 @@ const ActivityParticipantManagement = ({
                     <div className="col-span-1 sm:col-span-2 md:col-span-3">
                       <div className="info-item">
                         <h4 className="text-sm font-medium text-gray-500 mb-2">
-                          Description:
+                      Description:
                         </h4>
                         <p className="text-base text-gray-900">
                           {activity.description || "No description provided"}
@@ -430,41 +430,41 @@ const ActivityParticipantManagement = ({
 
                     <div className="info-item">
                       <h4 className="text-sm font-medium text-gray-500 mb-2">
-                        Category:
+                      Category:
                       </h4>
-                      <Chip
+                    <Chip
                         label={
                           activity.activity_category
                             ? activity.activity_category.replace(/_/g, " ")
                             : "UNKNOWN"
                         }
-                        variant="outlined"
-                        color="primary"
+                      variant="outlined"
+                      color="primary"
                         size="small"
-                      />
+                    />
                     </div>
 
                     <div className="info-item">
                       <h4 className="text-sm font-medium text-gray-500 mb-2">
-                        Start Date:
+                      Start Date:
                       </h4>
                       <p className="text-base text-gray-900">
-                        {new Date(activity.start_date).toLocaleString()}
+                      {new Date(activity.start_date).toLocaleString()}
                       </p>
                     </div>
 
                     <div className="info-item">
                       <h4 className="text-sm font-medium text-gray-500 mb-2">
-                        End Date:
+                      End Date:
                       </h4>
                       <p className="text-base text-gray-900">
-                        {new Date(activity.end_date).toLocaleString()}
+                      {new Date(activity.end_date).toLocaleString()}
                       </p>
                     </div>
 
                     <div className="info-item">
                       <h4 className="text-sm font-medium text-gray-500 mb-2">
-                        Venue:
+                      Venue:
                       </h4>
                       <p className="text-base text-gray-900">
                         {activity.activity_venue || "Not specified"}
@@ -595,10 +595,10 @@ const ActivityParticipantManagement = ({
 
                     <input
                       type="text"
-                      value={filters.search}
-                      onChange={(e) =>
-                        setFilters({ ...filters, search: e.target.value })
-                      }
+                    value={filters.search}
+                    onChange={(e) =>
+                      setFilters({ ...filters, search: e.target.value })
+                    }
                       placeholder="Search participants..."
                       className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[200px]"
                     />
@@ -623,7 +623,7 @@ const ActivityParticipantManagement = ({
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {loading ? (
+                      {loading ? (
                           <tr>
                             <td colSpan={4} className="px-6 py-4 text-center">
                               <div className="flex justify-center">
@@ -631,14 +631,14 @@ const ActivityParticipantManagement = ({
                               </div>
                             </td>
                           </tr>
-                        ) : participants.length === 0 ? (
+                      ) : participants.length === 0 ? (
                           <tr>
                             <td colSpan={4} className="px-6 py-4 text-center text-gray-500">
-                              No participants found
+                            No participants found
                             </td>
                           </tr>
-                        ) : (
-                          participants.map((participant) => (
+                      ) : (
+                        participants.map((participant) => (
                             <tr key={participant.id} className="hover:bg-gray-50">
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                 {participant.participant_name}
@@ -650,28 +650,28 @@ const ActivityParticipantManagement = ({
                                 {participant.participation_role}
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <Chip
-                                  label={participant.participation_status}
-                                  color={getStatusColor(participant.participation_status)}
-                                  size="small"
-                                />
+                              <Chip
+                                label={participant.participation_status}
+                                color={getStatusColor(participant.participation_status)}
+                                size="small"
+                              />
                               </td>
                             </tr>
                           ))
-                        )}
+                              )}
                       </tbody>
                     </table>
                   </div>
 
                   <div className="flex justify-center mt-4">
-                    <Pagination
+                  <Pagination
                       currentPage={page + 1}
                       totalPages={totalPages}
                       onPageChange={(newPage) => setPage(newPage - 1)}
-                    />
+                  />
                   </div>
                 </div>
-              )}
+            )}
             </div>
           </div>
         </div>

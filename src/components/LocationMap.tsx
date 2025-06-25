@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
 // Fix for default marker icons
-const createIcon: React.FC = () => {
+const createIcon = (): L.Icon<L.IconOptions> => {
   return L.icon({
     iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
     iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
@@ -16,7 +16,7 @@ const createIcon: React.FC = () => {
   });
 };
 
-const LocationMap = ({ latitude, longitude, zoom = 15, address }) => {
+const LocationMap = ({ latitude, longitude, zoom = 15, address }: { latitude: number, longitude: number, zoom?: number, address: string }) => {
   useEffect(() => {
     // Ensure Leaflet's CSS is properly loaded
     const link = document.createElement('link');
@@ -31,7 +31,7 @@ const LocationMap = ({ latitude, longitude, zoom = 15, address }) => {
     };
   }, []);
 
-  const position = [parseFloat(latitude), parseFloat(longitude)];
+  const position = [latitude, longitude] as [number, number];
   const icon = createIcon();
 
   return (

@@ -1,10 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useFormik } from 'formik';
+import { useFormik, FormikErrors } from 'formik';
 import * as Yup from 'yup';
 import {
-  Box,
   Grid,
-  Typography,
   Alert,
   CircularProgress,
   MenuItem,
@@ -19,6 +17,60 @@ import { StyledButton, FormSection, FormActions } from './styled';
 import FormField from './components/FormField';
 import ScheduleSection from './components/ScheduleSection';
 import LocationPicker from './components/LocationPicker';
+
+interface ActivityFormData {
+  id: string;
+  activity_name: string;
+  description: string;
+  start_date: Date | null;
+  end_date: Date | null;
+  activity_venue: string;
+  activity_status: string;
+  capacity_limit: string;
+  activity_category: string;
+  activity_description: string;
+  activity_image: string;
+  activity_link: string;
+  attendance_score_unit: string;
+  activity_schedules: ActivitySchedule[];
+  short_description: string;
+  tags: string[];
+  current_participants: number;
+  address: string;
+  latitude: string;
+  longitude: string;
+  fee: string;
+  is_featured: boolean;
+  is_approved: boolean;
+  likes: number;
+  registration_deadline: Date | null;
+}
+
+interface ActivitySchedule {
+  start_time: Date | null;
+  end_time: Date | null;
+  activity_description: string;
+  status: string;
+  location: string;
+}
+
+interface ActivityFormProps {
+  activity: any;
+  onSubmit: (values: any) => void;
+  onCancel: () => void;
+  loading: boolean;
+}
+
+interface LocationData {
+  address: string;
+  latitude: string;
+  longitude: string;
+  activity_venue?: string;
+}
+
+interface ExtendedFormikErrors extends FormikErrors<ActivityFormData> {
+  submit?: string;
+}
 
 // Validation schema
 const validationSchema = Yup.object().shape({
@@ -47,8 +99,8 @@ const validationSchema = Yup.object().shape({
   ),
 });
 
-const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
-  const [initialValues, setInitialValues] = useState({
+const ActivityForm: React.FC<ActivityFormProps> = ({ activity, onSubmit, onCancel, loading = false }) => {
+  const [initialValues, setInitialValues] = useState<ActivityFormData>({
     id: '',
     activity_name: '',
     description: '',
@@ -87,7 +139,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
   // Process initial values when activity prop changes
   useEffect(() => {
     if (activity) {
-      const processedActivity = {
+      const processedActivity: ActivityFormData = {
         ...activity,
         start_date: activity.start_date ? parseISO(activity.start_date) : null,
         end_date: activity.end_date ? parseISO(activity.end_date) : null,
@@ -95,7 +147,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
           ? parseISO(activity.registration_deadline) 
           : null,
         activity_schedules: activity.activity_schedules?.length > 0
-          ? activity.activity_schedules.map(schedule => ({
+          ? activity.activity_schedules.map((schedule: any) => ({
               ...schedule,
               start_time: schedule.start_time ? parseISO(schedule.start_time) : null,
               end_time: schedule.end_time ? parseISO(schedule.end_time) : null,
@@ -116,7 +168,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
     initialValues,
     validationSchema,
     enableReinitialize: true,
-    onSubmit: async (values, { setSubmitting, setFieldError }) => {
+    onSubmit: async (values: ActivityFormData, { setSubmitting, setFieldError }: { setSubmitting: (submitting: boolean) => void, setFieldError: (field: string, error: string) => void }) => {
       try {
         // Format dates for API
         const formattedValues = {
@@ -126,7 +178,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
           registration_deadline: values.registration_deadline 
             ? format(values.registration_deadline, "yyyy-MM-dd'T'HH:mm:ssxxx") 
             : null,
-          activity_schedules: values.activity_schedules.map(schedule => ({
+          activity_schedules: values.activity_schedules.map((schedule: ActivitySchedule) => ({
             ...schedule,
             start_time: schedule.start_time ? format(schedule.start_time, "yyyy-MM-dd'T'HH:mm:ssxxx") : null,
             end_time: schedule.end_time ? format(schedule.end_time, "yyyy-MM-dd'T'HH:mm:ssxxx") : null,
@@ -134,7 +186,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
         };
         
         await onSubmit(formattedValues);
-      } catch (error) {
+      } catch (error: any) {
         console.error('Form submission error:', error);
         setFieldError('submit', error.message || 'Failed to submit form');
       } finally {
@@ -143,7 +195,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
     },
   });
 
-  const handleScheduleChange = useCallback((index, field, value) => {
+  const handleScheduleChange = useCallback((index: number, field: string, value: any) => {
     formik.setFieldValue(
       `activity_schedules[${index}].${field}`,
       value
@@ -161,30 +213,32 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
     formik.setFieldValue('activity_schedules', newSchedules);
   }, [formik]);
 
-  const removeSchedule = useCallback((index) => {
+  const removeSchedule = useCallback((index: number) => {
     if (formik.values.activity_schedules.length > 1) {
-      const newSchedules = formik.values.activity_schedules.filter((_, i) => i !== index);
+      const newSchedules = formik.values.activity_schedules.filter((_: ActivitySchedule, i: number) => i !== index);
       formik.setFieldValue('activity_schedules', newSchedules);
     }
   }, [formik]);
 
-  const handleLocationSelect = useCallback((location) => {
+  const handleLocationSelect = useCallback((location: LocationData) => {
     Object.entries(location).forEach(([key, value]) => {
       formik.setFieldValue(key, value);
     });
   }, [formik]);
 
-  const handleTagsChange: React.FC<any> = (e) => {
-    const tagsArray = e.target.value.split(',').map(tag => tag.trim());
+  const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const tagsArray = e.target.value.split(',').map((tag: string) => tag.trim());
     formik.setFieldValue('tags', tagsArray);
   };
+
+  const extendedErrors = formik.errors as ExtendedFormikErrors;
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <form onSubmit={formik.handleSubmit}>
-        {formik.errors.submit && (
+        {extendedErrors.submit && (
           <Alert severity="error" sx={{ mb: 3 }}>
-            {formik.errors.submit}
+            {extendedErrors.submit}
           </Alert>
         )}
 
@@ -196,8 +250,8 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 label="Activity Name"
                 value={formik.values.activity_name}
                 onChange={formik.handleChange}
-                error={formik.touched.activity_name && formik.errors.activity_name}
-                helperText={formik.touched.activity_name && formik.errors.activity_name}
+                error={!!(formik.touched.activity_name && formik.errors.activity_name)}
+                helperText={formik.touched.activity_name ? formik.errors.activity_name : undefined}
                 required
               />
             </FormSection>
@@ -210,7 +264,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 onChange={formik.handleChange}
                 multiline
                 rows={4}
-                error={formik.touched.description && formik.errors.description}
+                error={!!(formik.touched.description && formik.errors.description)}
                 helperText={formik.touched.description && formik.errors.description}
                 required
               />
@@ -223,12 +277,12 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                     name="start_date"
                     label="Start Date"
                     type="datetime-local"
-                    value={formik.values.start_date}
+                    value={formik.values.start_date ? format(formik.values.start_date, "yyyy-MM-dd'T'HH:mm") : ''}
                     onChange={formik.handleChange}
                     InputLabelProps={{
                       shrink: true,
                     }}
-                    error={formik.touched.start_date && formik.errors.start_date}
+                    error={!!(formik.touched.start_date && formik.errors.start_date)}
                     helperText={formik.touched.start_date && formik.errors.start_date}
                     required
                   />
@@ -238,12 +292,12 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                     name="end_date"
                     label="End Date"
                     type="datetime-local"
-                    value={formik.values.end_date}
+                    value={formik.values.end_date ? format(formik.values.end_date, "yyyy-MM-dd'T'HH:mm") : ''}
                     onChange={formik.handleChange}
                     InputLabelProps={{
                       shrink: true,
                     }}
-                    error={formik.touched.end_date && formik.errors.end_date}
+                    error={!!(formik.touched.end_date && formik.errors.end_date)}
                     helperText={formik.touched.end_date && formik.errors.end_date}
                     required
                   />
@@ -260,9 +314,9 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 }}
                 onLocationSelect={handleLocationSelect}
                 errors={{
-                  address: formik.touched.address && formik.errors.address,
-                  latitude: formik.touched.latitude && formik.errors.latitude,
-                  longitude: formik.touched.longitude && formik.errors.longitude,
+                  address: formik.touched.address ? formik.errors.address : undefined,
+                  latitude: formik.touched.latitude ? formik.errors.latitude : undefined,
+                  longitude: formik.touched.longitude ? formik.errors.longitude : undefined,
                 }}
               />
             </FormSection>
@@ -276,7 +330,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                     label="Status"
                     value={formik.values.activity_status}
                     onChange={formik.handleChange}
-                    error={formik.touched.activity_status && formik.errors.activity_status}
+                    error={!!(formik.touched.activity_status && formik.errors.activity_status)}
                     helperText={formik.touched.activity_status && formik.errors.activity_status}
                     required
                   >
@@ -293,7 +347,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                     type="number"
                     value={formik.values.capacity_limit}
                     onChange={formik.handleChange}
-                    error={formik.touched.capacity_limit && formik.errors.capacity_limit}
+                    error={!!(formik.touched.capacity_limit && formik.errors.capacity_limit)}
                     helperText={formik.touched.capacity_limit && formik.errors.capacity_limit}
                     required
                     inputProps={{ min: 1 }}
@@ -309,7 +363,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 label="Category"
                 value={formik.values.activity_category}
                 onChange={formik.handleChange}
-                error={formik.touched.activity_category && formik.errors.activity_category}
+                error={!!(formik.touched.activity_category && formik.errors.activity_category)}
                 helperText={formik.touched.activity_category && formik.errors.activity_category}
                 required
               >
@@ -326,7 +380,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 value={formik.values.activity_image}
                 onChange={formik.handleChange}
                 placeholder="https://example.com/image.jpg"
-                error={formik.touched.activity_image && formik.errors.activity_image}
+                error={!!(formik.touched.activity_image && formik.errors.activity_image)}
                 helperText={formik.touched.activity_image && formik.errors.activity_image}
               />
             </FormSection>
@@ -338,7 +392,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 value={formik.values.activity_link}
                 onChange={formik.handleChange}
                 placeholder="https://example.com/event"
-                error={formik.touched.activity_link && formik.errors.activity_link}
+                error={!!(formik.touched.activity_link && formik.errors.activity_link)}
                 helperText={formik.touched.activity_link && formik.errors.activity_link}
               />
             </FormSection>
@@ -349,7 +403,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 label="Attendance Score Unit"
                 value={formik.values.attendance_score_unit}
                 onChange={formik.handleChange}
-                error={formik.touched.attendance_score_unit && formik.errors.attendance_score_unit}
+                error={!!(formik.touched.attendance_score_unit && formik.errors.attendance_score_unit)}
                 helperText={formik.touched.attendance_score_unit && formik.errors.attendance_score_unit}
                 required
               />
@@ -363,7 +417,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 onChange={formik.handleChange}
                 multiline
                 rows={2}
-                error={formik.touched.short_description && formik.errors.short_description}
+                error={!!(formik.touched.short_description && formik.errors.short_description)}
                 helperText={formik.touched.short_description && formik.errors.short_description}
               />
             </FormSection>
@@ -375,7 +429,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 value={formik.values.tags.join(', ')}
                 onChange={handleTagsChange}
                 placeholder="e.g. workshop, technology, career"
-                error={formik.touched.tags && formik.errors.tags}
+                error={!!(formik.touched.tags && formik.errors.tags)}
                 helperText={formik.touched.tags && formik.errors.tags}
               />
             </FormSection>
@@ -387,7 +441,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 value={formik.values.fee}
                 onChange={formik.handleChange}
                 placeholder="Free or amount"
-                error={formik.touched.fee && formik.errors.fee}
+                error={!!(formik.touched.fee && formik.errors.fee)}
                 helperText={formik.touched.fee && formik.errors.fee}
               />
             </FormSection>
@@ -397,12 +451,12 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 name="registration_deadline"
                 label="Registration Deadline"
                 type="datetime-local"
-                value={formik.values.registration_deadline}
+                value={formik.values.registration_deadline ? format(formik.values.registration_deadline, "yyyy-MM-dd'T'HH:mm") : ''}
                 onChange={formik.handleChange}
                 InputLabelProps={{
                   shrink: true,
                 }}
-                error={formik.touched.registration_deadline && formik.errors.registration_deadline}
+                error={!!(formik.touched.registration_deadline && formik.errors.registration_deadline)}
                 helperText={formik.touched.registration_deadline && formik.errors.registration_deadline}
               />
             </FormSection>
@@ -444,7 +498,7 @@ const ActivityForm = ({ activity, onSubmit, onCancel, loading = false }) => {
                 onScheduleChange={handleScheduleChange}
                 onAddSchedule={addSchedule}
                 onRemoveSchedule={removeSchedule}
-                errors={formik.errors.activity_schedules}
+                errors={formik.errors.activity_schedules as any}
               />
             </FormSection>
           </Grid>

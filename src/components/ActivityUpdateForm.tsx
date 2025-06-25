@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
-  Box,
   TextField,
   Button,
   FormControl,
@@ -14,87 +13,136 @@ import {
   CircularProgress,
   styled,
   TextareaAutosize,
-} from '@mui/material';
-import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
-import { LocalizationProvider, DateTimePicker } from '@mui/x-date-pickers';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import MapLocationPicker from './MapLocationPicker';
+  TextFieldProps,
+  SelectChangeEvent,
+} from "@mui/material";
+import { Add as AddIcon, Delete as DeleteIcon } from "@mui/icons-material";
+import { LocalizationProvider, DateTimePicker } from "@mui/x-date-pickers";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import MapLocationPicker from "./MapLocationPicker";
+
+// Define interfaces for better type safety
+interface ActivitySchedule {
+  start_time: Date | null;
+  end_time: Date | null;
+  activity_description: string;
+  status: string;
+  location: string;
+}
+
+interface ActivityFormData {
+  id: string;
+  activity_name: string;
+  description: string;
+  start_date: Date | null;
+  end_date: Date | null;
+  activity_venue: string;
+  activity_status: string;
+  capacity_limit: string;
+  activity_category: string;
+  activity_description: string;
+  activity_image: string;
+  activity_link: string;
+  attendance_score_unit: string;
+  activity_schedules: ActivitySchedule[];
+  short_description: string;
+  tags: string[];
+  current_participants: number;
+  address: string;
+  latitude: string;
+  longitude: string;
+  fee: string;
+  is_featured: boolean;
+  is_approved: boolean;
+  likes: number;
+  registration_deadline: Date | null;
+}
+
+interface ActivityUpdateFormProps {
+  activity: any;
+  onSubmit: (data: any) => Promise<void>;
+  onCancel: () => void;
+}
 
 // Custom styled components using Material-UI with Tailwind classes
 const StyledTextField = styled(TextField)(({ theme }) => ({
-  '& .MuiOutlinedInput-root': {
-    borderRadius: '0.5rem',
+  "& .MuiOutlinedInput-root": {
+    borderRadius: "0.5rem",
     backgroundColor: theme.palette.background.default,
-    '&:hover fieldset': {
+    "&:hover fieldset": {
       borderColor: theme.palette.primary.main,
     },
   },
 }));
 
 const StyledSelect = styled(Select)(({ theme }) => ({
-  borderRadius: '0.5rem',
+  borderRadius: "0.5rem",
   backgroundColor: theme.palette.background.default,
-  '&:hover .MuiOutlinedInput-notchedOutline': {
+  "&:hover .MuiOutlinedInput-notchedOutline": {
     borderColor: theme.palette.primary.main,
   },
 }));
 
 const StyledButton = styled(Button)(({ theme }) => ({
-  borderRadius: '0.5rem',
+  borderRadius: "0.5rem",
   padding: theme.spacing(1, 3),
-  textTransform: 'none',
+  textTransform: "none",
   fontWeight: 600,
 }));
 
 const StyledTextarea = styled(TextareaAutosize)(({ theme }) => ({
-  width: '100%',
+  width: "100%",
   padding: theme.spacing(1.5),
-  borderRadius: '0.5rem',
+  borderRadius: "0.5rem",
   border: `1px solid ${theme.palette.divider}`,
   backgroundColor: theme.palette.background.default,
   fontFamily: theme.typography.fontFamily,
-  fontSize: '1rem',
-  '&:hover': {
+  fontSize: "1rem",
+  "&:hover": {
     borderColor: theme.palette.primary.main,
   },
-  '&:focus': {
-    outline: 'none',
+  "&:focus": {
+    outline: "none",
     borderColor: theme.palette.primary.main,
     boxShadow: `0 0 0 2px ${theme.palette.primary.light}`,
   },
 }));
 
-const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
-  const [formData, setFormData] = useState({
-    id: '',
-    activity_name: '',
-    description: '',
+const ActivityUpdateForm: React.FC<ActivityUpdateFormProps> = ({
+  activity,
+  onSubmit,
+  onCancel,
+}) => {
+  const [formData, setFormData] = useState<ActivityFormData>({
+    id: "",
+    activity_name: "",
+    description: "",
     start_date: null,
     end_date: null,
-    activity_venue: '',
-    activity_status: '',
-    capacity_limit: '',
-    activity_category: '',
-    activity_description: '',
-    activity_image: '',
-    activity_link: '',
-    attendance_score_unit: '',
+    activity_venue: "",
+    activity_status: "",
+    capacity_limit: "",
+    activity_category: "",
+    activity_description: "",
+    activity_image: "",
+    activity_link: "",
+    attendance_score_unit: "",
     activity_schedules: [],
-    short_description: '',
+    short_description: "",
     tags: [],
     current_participants: 0,
-    address: '',
-    latitude: '',
-    longitude: '',
-    fee: '',
+    address: "",
+    latitude: "",
+    longitude: "",
+    fee: "",
     is_featured: false,
     is_approved: false,
     likes: 0,
     registration_deadline: null,
   });
 
-  const [schedules, setSchedules] = useState<any[]>([]);
-  const [error, setError] = useState<any>(null);
+  const [schedules, setSchedules] = useState<ActivitySchedule[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -105,31 +153,42 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
         ...activity,
         start_date: activity.start_date ? new Date(activity.start_date) : null,
         end_date: activity.end_date ? new Date(activity.end_date) : null,
-        registration_deadline: activity.registration_deadline ? new Date(activity.registration_deadline) : null,
+        registration_deadline: activity.registration_deadline
+          ? new Date(activity.registration_deadline)
+          : null,
       });
-      
+
       // Process schedules - convert string dates to Date objects
-      if (activity.activity_schedules && activity.activity_schedules.length > 0) {
-        const processedSchedules = activity.activity_schedules.map(schedule => ({
-          ...schedule,
-          start_time: schedule.start_time ? new Date(schedule.start_time) : '',
-          end_time: schedule.end_time ? new Date(schedule.end_time) : ''
-        }));
+      if (
+        activity.activity_schedules &&
+        activity.activity_schedules.length > 0
+      ) {
+        const processedSchedules = activity.activity_schedules.map(
+          (schedule: any) => ({
+            ...schedule,
+            start_time: schedule.start_time
+              ? new Date(schedule.start_time)
+              : null,
+            end_time: schedule.end_time ? new Date(schedule.end_time) : null,
+          })
+        );
         setSchedules(processedSchedules);
       } else {
         // Initialize with one empty schedule if none exist
-        setSchedules([{
-          start_time: '',
-          end_time: '',
-          activity_description: '',
-          status: 'WAITING_TO_START',
-          location: ''
-        }]);
+        setSchedules([
+          {
+            start_time: null,
+            end_time: null,
+            activity_description: "",
+            status: "WAITING_TO_START",
+            location: "",
+          },
+        ]);
       }
     }
   }, [activity]);
 
-  const handleChange: React.FC<any> = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -137,14 +196,30 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
     }));
   };
 
-  const handleDateChange = (name) => (date) => {
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSelectChange = (e: SelectChangeEvent<unknown>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name as string]: value,
+    }));
+  };
+
+  const handleDateChange = (name: string) => (date: Date | null) => {
     setFormData((prev) => ({
       ...prev,
       [name]: date,
     }));
   };
 
-  const handleLocationSelect: React.FC<any> = (location) => {
+  const handleLocationSelect = (location: any) => {
     setFormData((prev) => ({
       ...prev,
       activity_venue: location.address,
@@ -154,7 +229,7 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
     }));
   };
 
-  const handleScheduleChange = (index, field, value) => {
+  const handleScheduleChange = (index: number, field: string, value: any) => {
     const newSchedules = [...schedules];
     newSchedules[index] = {
       ...newSchedules[index],
@@ -163,26 +238,26 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
     setSchedules(newSchedules);
   };
 
-  const addSchedule: React.FC = () => {
+  const addSchedule = () => {
     setSchedules([
       ...schedules,
       {
-        start_time: '',
-        end_time: '',
-        activity_description: '',
-        status: 'WAITING_TO_START',
-        location: '',
+        start_time: null,
+        end_time: null,
+        activity_description: "",
+        status: "WAITING_TO_START",
+        location: "",
       },
     ]);
   };
 
-  const removeSchedule: React.FC<any> = (index) => {
+  const removeSchedule = (index: number) => {
     if (schedules.length > 1) {
       setSchedules(schedules.filter((_, i) => i !== index));
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -191,20 +266,20 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
       // Format dates for API
       const formattedData = {
         ...formData,
-        start_date: formData.start_date ? formData.start_date.toISOString() : null,
+        start_date: formData.start_date
+          ? formData.start_date.toISOString()
+          : null,
         end_date: formData.end_date ? formData.end_date.toISOString() : null,
         registration_deadline: formData.registration_deadline
           ? formData.registration_deadline.toISOString()
           : null,
-        activity_schedules: schedules.map(schedule => ({
+        activity_schedules: schedules.map((schedule: ActivitySchedule) => ({
           ...schedule,
           // Ensure dates are properly formatted
-          start_time: schedule.start_time && typeof schedule.start_time === 'object' 
-            ? schedule.start_time.toISOString() 
-            : schedule.start_time,
-          end_time: schedule.end_time && typeof schedule.end_time === 'object' 
-            ? schedule.end_time.toISOString() 
-            : schedule.end_time,
+          start_time: schedule.start_time
+            ? schedule.start_time.toISOString()
+            : null,
+          end_time: schedule.end_time ? schedule.end_time.toISOString() : null,
         })),
       };
 
@@ -213,17 +288,25 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
       setSuccess(true);
       setLoading(false);
     } catch (error) {
-      console.error('Error updating activity:', error);
-      setError('Failed to update activity. Please try again.');
+      console.error("Error updating activity:", error);
+      setError("Failed to update activity. Please try again.");
       setLoading(false);
     }
   };
 
+  const submitButtonContent = loading ? (
+    <CircularProgress size={24} color="inherit" />
+  ) : (
+    "Update Activity"
+  );
+
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <Box component="form" onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {error && <Alert severity="error">{error}</Alert>}
-        {success && <Alert severity="success">Activity updated successfully!</Alert>}
+        {success && (
+          <Alert severity="success">Activity updated successfully!</Alert>
+        )}
 
         <Grid container spacing={3}>
           <Grid item xs={12}>
@@ -238,24 +321,32 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
           </Grid>
 
           <Grid item xs={12}>
-            <Box>
-              <InputLabel className="text-gray-700 mb-2">Description</InputLabel>
+            <div>
+              <InputLabel className="text-gray-700 mb-2">
+                Description
+              </InputLabel>
               <StyledTextarea
                 minRows={4}
                 name="description"
                 value={formData.description}
-                onChange={handleChange}
+                onChange={handleTextareaChange}
                 required
               />
-            </Box>
+            </div>
           </Grid>
 
           <Grid item xs={12} md={6}>
             <DateTimePicker
               label="Start Date"
               value={formData.start_date}
-              onChange={handleDateChange('start_date')}
-              renderInput={(params) => <StyledTextField {...params} fullWidth required />}
+              onChange={handleDateChange("start_date")}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  required: true,
+                  component: StyledTextField,
+                },
+              }}
             />
           </Grid>
 
@@ -263,8 +354,14 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
             <DateTimePicker
               label="End Date"
               value={formData.end_date}
-              onChange={handleDateChange('end_date')}
-              renderInput={(params) => <StyledTextField {...params} fullWidth required />}
+              onChange={handleDateChange("end_date")}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  required: true,
+                  component: StyledTextField,
+                },
+              }}
             />
           </Grid>
 
@@ -278,7 +375,7 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               <StyledSelect
                 name="activity_status"
                 value={formData.activity_status}
-                onChange={handleChange}
+                onChange={handleSelectChange}
                 label="Status"
                 required
               >
@@ -309,31 +406,18 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               <StyledSelect
                 name="activity_category"
                 value={formData.activity_category}
-                onChange={handleChange}
+                onChange={handleSelectChange}
                 label="Category"
                 required
               >
-                <MenuItem value="STUDENT_ORGANIZATION">Student Organization</MenuItem>
+                <MenuItem value="STUDENT_ORGANIZATION">
+                  Student Organization
+                </MenuItem>
                 <MenuItem value="UNIVERSITY">University</MenuItem>
                 <MenuItem value="THIRD_PARTY">Third Party</MenuItem>
               </StyledSelect>
             </FormControl>
           </Grid>
-
-
-
-          {/* <Grid item xs={12}>
-            <Box>
-              <InputLabel className="text-gray-700 mb-2">Detailed Description</InputLabel>
-              <StyledTextarea
-                minRows={4}
-                name="activity_description"
-                value={formData.activity_description}
-                onChange={handleChange}
-                required
-              />
-            </Box>
-          </Grid> */}
 
           <Grid item xs={12}>
             <StyledTextField
@@ -385,10 +469,12 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               fullWidth
               label="Tags (comma-separated)"
               name="tags"
-              value={formData.tags.join(', ')}
+              value={formData.tags.join(", ")}
               onChange={(e) => {
-                const tagsArray = e.target.value.split(',').map(tag => tag.trim());
-                setFormData(prev => ({
+                const tagsArray = e.target.value
+                  .split(",")
+                  .map((tag) => tag.trim());
+                setFormData((prev) => ({
                   ...prev,
                   tags: tagsArray,
                 }));
@@ -398,11 +484,11 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
           </Grid>
 
           <Grid item xs={12}>
-            <Box className="space-y-4">
+            <div className="space-y-4">
               <Typography variant="h6" className="text-gray-800 font-semibold">
                 Location Details
               </Typography>
-              <Box className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <StyledTextField
                   fullWidth
                   label="Address"
@@ -411,7 +497,7 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
                   onChange={handleChange}
                   disabled
                 />
-                <Box className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                   <StyledTextField
                     fullWidth
                     label="Latitude"
@@ -430,9 +516,9 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
                     onChange={handleChange}
                     disabled
                   />
-                </Box>
-              </Box>
-            </Box>
+                </div>
+              </div>
+            </div>
           </Grid>
 
           <Grid item xs={12}>
@@ -450,8 +536,13 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
             <DateTimePicker
               label="Registration Deadline"
               value={formData.registration_deadline}
-              onChange={handleDateChange('registration_deadline')}
-              renderInput={(params) => <StyledTextField {...params} fullWidth />}
+              onChange={handleDateChange("registration_deadline")}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  component: StyledTextField,
+                },
+              }}
             />
           </Grid>
 
@@ -460,11 +551,16 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               <InputLabel>Featured Status</InputLabel>
               <StyledSelect
                 name="is_featured"
-                value={formData.is_featured}
-                onChange={handleChange}
+                value={formData.is_featured ? "true" : "false"}
+                onChange={(e) => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    is_featured: e.target.value === "true",
+                  }));
+                }}
               >
-                <MenuItem value={true}>Featured</MenuItem>
-                <MenuItem value={false}>Not Featured</MenuItem>
+                <MenuItem value="true">Featured</MenuItem>
+                <MenuItem value="false">Not Featured</MenuItem>
               </StyledSelect>
             </FormControl>
           </Grid>
@@ -474,86 +570,124 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               <InputLabel>Approval Status</InputLabel>
               <StyledSelect
                 name="is_approved"
-                value={formData.is_approved}
-                onChange={handleChange}
+                value={formData.is_approved ? "true" : "false"}
+                onChange={(e) => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    is_approved: e.target.value === "true",
+                  }));
+                }}
               >
-                <MenuItem value={true}>Approved</MenuItem>
-                <MenuItem value={false}>Not Approved</MenuItem>
+                <MenuItem value="true">Approved</MenuItem>
+                <MenuItem value="false">Not Approved</MenuItem>
               </StyledSelect>
             </FormControl>
           </Grid>
 
           <Grid item xs={12}>
-            <Box className="space-y-4">
+            <div className="space-y-4">
               <Typography variant="h6" className="text-gray-800 font-semibold">
                 Activity Schedules
               </Typography>
-              {schedules.map((schedule, index) => (
-                <Box
-                  key={index}
-                  className="p-4 bg-gray-50 rounded-lg shadow-sm space-y-4"
-                >
-                  <Box className="flex justify-between items-center">
-                    <Typography variant="subtitle1" className="text-gray-700 font-medium">
-                      Schedule {index + 1}
-                    </Typography>
-                    {schedules.length > 1 && (
-                      <IconButton
-                        color="error"
-                        onClick={() => removeSchedule(index)}
-                        className="hover:text-red-600"
+              {
+                schedules.map((schedule, index) => (
+                  <div
+                    key={index}
+                    className="p-4 bg-gray-50 rounded-lg shadow-sm space-y-4"
+                  >
+                    <div className="flex justify-between items-center">
+                      <Typography
+                        variant="subtitle1"
+                        className="text-gray-700 font-medium"
                       >
-                        <DeleteIcon />
-                      </IconButton>
-                    )}
-                  </Box>
-                  <Box className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <DateTimePicker
-                      label="Start Time"
-                      value={schedule.start_time}
-                      onChange={(date) => handleScheduleChange(index, 'start_time', date)}
-                      renderInput={(params) => <StyledTextField {...params} fullWidth required />}
-                    />
-                    <DateTimePicker
-                      label="End Time"
-                      value={schedule.end_time}
-                      onChange={(date) => handleScheduleChange(index, 'end_time', date)}
-                      renderInput={(params) => <StyledTextField {...params} fullWidth required />}
-                    />
-                  </Box>
-                  <Box>
-                    <InputLabel className="text-gray-700 mb-2">
-                      Schedule Description
-                    </InputLabel>
-                    <StyledTextarea
-                      minRows={3}
-                      value={schedule.activity_description}
-                      onChange={(e) => handleScheduleChange(index, 'activity_description', e.target.value)}
+                        Schedule {index + 1}
+                      </Typography>
+                      {schedules.length > 1 && (
+                        <IconButton
+                          color="error"
+                          onClick={() => removeSchedule(index)}
+                          className="hover:text-red-600"
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <DateTimePicker
+                        label="Start Time"
+                        value={schedule.start_time}
+                        onChange={(date) =>
+                          handleScheduleChange(index, "start_time", date)
+                        }
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            required: true,
+                            component: StyledTextField,
+                          },
+                        }}
+                      />
+                      <DateTimePicker
+                        label="End Time"
+                        value={schedule.end_time}
+                        onChange={(date) =>
+                          handleScheduleChange(index, "end_time", date)
+                        }
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            required: true,
+                            component: StyledTextField,
+                          },
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <InputLabel className="text-gray-700 mb-2">
+                        Schedule Description
+                      </InputLabel>
+                      <StyledTextarea
+                        minRows={3}
+                        value={schedule.activity_description}
+                        onChange={(e) =>
+                          handleScheduleChange(
+                            index,
+                            "activity_description",
+                            e.target.value
+                          )
+                        }
+                        required
+                      />
+                    </div>
+                    <FormControl fullWidth>
+                      <InputLabel>Status</InputLabel>
+                      <StyledSelect
+                        value={schedule.status}
+                        onChange={(e) =>
+                          handleScheduleChange(index, "status", e.target.value)
+                        }
+                        required
+                      >
+                        <MenuItem value="WAITING_TO_START">
+                          Waiting to Start
+                        </MenuItem>
+                        <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                        <MenuItem value="COMPLETED">Completed</MenuItem>
+                        <MenuItem value="CANCELLED">Cancelled</MenuItem>
+                      </StyledSelect>
+                    </FormControl>
+                    <StyledTextField
+                      fullWidth
+                      label="Location"
+                      value={schedule.location}
+                      onChange={(e) =>
+                        handleScheduleChange(index, "location", e.target.value)
+                      }
                       required
                     />
-                  </Box>
-                  <FormControl fullWidth>
-                    <InputLabel>Status</InputLabel>
-                    <StyledSelect
-                      value={schedule.status}
-                      onChange={(e) => handleScheduleChange(index, 'status', e.target.value)}
-                      required
-                    >
-                      <MenuItem value="WAITING_TO_START">Waiting to Start</MenuItem>
-                      <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
-                      <MenuItem value="COMPLETED">Completed</MenuItem>
-                      <MenuItem value="CANCELLED">Cancelled</MenuItem>
-                    </StyledSelect>
-                  </FormControl>
-                  <StyledTextField
-                    fullWidth
-                    label="Location"
-                    value={schedule.location}
-                    onChange={(e) => handleScheduleChange(index, 'location', e.target.value)}
-                    required
-                  />
-                </Box>
-              ))}
+                  </div>
+                )) as React.ReactNode
+              }
               <StyledButton
                 variant="outlined"
                 startIcon={<AddIcon />}
@@ -562,16 +696,12 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
               >
                 Add Schedule
               </StyledButton>
-            </Box>
+            </div>
           </Grid>
         </Grid>
 
-        <Box className="flex justify-end space-x-4 mt-6">
-          <StyledButton
-            variant="outlined"
-            onClick={onCancel}
-            className="px-6"
-          >
+        <div className="flex justify-end space-x-4 mt-6">
+          <StyledButton variant="outlined" onClick={onCancel} className="px-6">
             Cancel
           </StyledButton>
           <StyledButton
@@ -580,16 +710,12 @@ const ActivityUpdateForm = ({ activity, onSubmit, onCancel }) => {
             disabled={loading}
             className="w-full bg-blue-600 hover:bg-blue-700"
           >
-            {loading ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : (
-              'Update Activity'
-            )}
+            {submitButtonContent}
           </StyledButton>
-        </Box>
-      </Box>
+        </div>
+      </form>
     </LocalizationProvider>
   );
 };
 
-export default ActivityUpdateForm; 
+export default ActivityUpdateForm;

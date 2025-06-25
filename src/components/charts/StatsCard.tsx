@@ -2,7 +2,15 @@ import React from 'react';
 import { Card, CardContent, Typography, Box } from '@mui/material';
 import { styled } from '@mui/material/styles';
 
-const StyledCard = styled(Card)(({ theme, bgcolor }) => ({
+interface StatsCardProps {
+  title: string;
+  value: string | number;
+  icon?: React.ReactNode;
+  bgColor?: string;
+  change?: number;
+}
+
+const StyledCard = styled(Card)<{ bgcolor?: string }>(({ theme, bgcolor }) => ({
   height: '100%',
   display: 'flex',
   flexDirection: 'column',
@@ -14,7 +22,7 @@ const StyledCard = styled(Card)(({ theme, bgcolor }) => ({
   }
 }));
 
-const StatsCard = ({ title, value, icon, bgColor, change }) => {
+const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, bgColor, change }) => {
   return (
     <StyledCard bgcolor={bgColor}>
       <CardContent>

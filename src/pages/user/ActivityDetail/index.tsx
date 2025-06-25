@@ -24,7 +24,8 @@ import {
   FormControl,
   InputLabel,
   Select,
-  MenuItem
+  MenuItem,
+  SelectChangeEvent
 } from "@mui/material";
 
 // Icons
@@ -137,7 +138,7 @@ const ActivityDetail: React.FC = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          activity_id: parseInt(id)
+          activity_id: parseInt(id || '0')
         }),
       });
       
@@ -208,18 +209,18 @@ const ActivityDetail: React.FC = () => {
     checkIfJoined();
   }, []);
 
-  const handleOpenJoinDialog: React.FC = () => {
+  const handleOpenJoinDialog = () => {
     setOpenJoinDialog(true);
     setJoinError(null);
   };
 
-  const handleCloseJoinDialog: React.FC = () => {
+  const handleCloseJoinDialog = () => {
     setOpenJoinDialog(false);
     setJoinError(null);
   };
 
-  const handleRoleChange: React.FC<any> = (event) => {
-    setParticipationRole(event.target.value);
+  const handleRoleChange = (event: SelectChangeEvent<string>) => {
+    setParticipationRole(event.target.value as string);
   };
 
   const fetchParticipationId = async () => {
@@ -251,7 +252,7 @@ const ActivityDetail: React.FC = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          activity_id: parseInt(id),
+          activity_id: parseInt(id || '0'),
           role: participationRole,
         }),
       });
@@ -307,13 +308,13 @@ const ActivityDetail: React.FC = () => {
     }
   };
   
-  const handleOpenFeedbackDialog: React.FC = () => {
+  const handleOpenFeedbackDialog = () => {
     setOpenFeedbackDialog(true);
     setFeedbackError('');
     setFeedbackSuccess('');
   };
   
-  const handleCloseFeedbackDialog: React.FC = () => {
+  const handleCloseFeedbackDialog = () => {
     setOpenFeedbackDialog(false);
     setFeedbackError('');
     setFeedbackSuccess('');
@@ -323,7 +324,7 @@ const ActivityDetail: React.FC = () => {
     });
   };
   
-  const handleFeedbackChange: React.FC<any> = (e) => {
+  const handleFeedbackChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFeedbackData(prev => ({
       ...prev,
@@ -331,10 +332,10 @@ const ActivityDetail: React.FC = () => {
     }));
   };
   
-  const handleRatingChange = (event, newValue) => {
+  const handleRatingChange = (_event: React.SyntheticEvent, newValue: number | null) => {
     setFeedbackData(prev => ({
       ...prev,
-      rating: newValue
+      rating: newValue ?? 0
     }));
   };
   
@@ -366,7 +367,7 @@ const ActivityDetail: React.FC = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          activity_id: parseInt(id),
+          activity_id: parseInt(id || '0'),
           participation_id: participationId,
           rating: feedbackData.rating,
           feedback_description: feedbackData.feedback_description || null,
@@ -398,7 +399,7 @@ const ActivityDetail: React.FC = () => {
     }
   };
 
-  const formatDate = (dateString, options = {}) => {
+  const formatDate = (dateString: string, options: { dateOnly?: boolean } = {}) => {
     try {
       if (options.dateOnly) {
         return format(new Date(dateString), 'MMM d, yyyy');
@@ -530,7 +531,7 @@ const ActivityDetail: React.FC = () => {
               {/* Tags */}
               {activity.tags && activity.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {activity.tags.map((tag, index) => (
+                  {activity.tags.map((tag: string, index: number) => (
                     <span
                       key={index}
                       className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
@@ -722,7 +723,7 @@ const ActivityDetail: React.FC = () => {
               Activity Schedules
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {activity.activity_schedules?.map((schedule) => (
+              {activity.activity_schedules?.map((schedule: any) => (
                 <div
                   key={schedule.id}
                   className="bg-white p-4 rounded-lg shadow-sm border border-gray-200"
@@ -763,7 +764,7 @@ const ActivityDetail: React.FC = () => {
                       <div className="flex items-center">
                         <FaStar className="text-yellow-400 mr-1 text-xl" />
                         <span className="font-medium text-lg">
-                          {(activity.feedbacks.reduce((acc, curr) => acc + (curr.rating / 2), 0) / activity.feedbacks.length).toFixed(1)}
+                          {(activity.feedbacks.reduce((acc: number, curr: any) => acc + (curr.rating / 2), 0) / activity.feedbacks.length).toFixed(1)}
                           <span className="mx-2 text-gray-400">•</span>
                           {activity.feedbacks.length} {activity.feedbacks.length === 1 ? 'Review' : 'Reviews'}
                         </span>
@@ -772,7 +773,7 @@ const ActivityDetail: React.FC = () => {
                   </div>
                   
                   <div className="feedbacks-container">
-                    {activity.feedbacks.map((feedback) => (
+                    {activity.feedbacks.map((feedback: any) => (
                       <div key={feedback.id} className="feedback-card hover:shadow-md transition-shadow duration-200">
                         <div className="feedback-header flex justify-between items-start mb-4">
                           <div>
@@ -852,18 +853,16 @@ const ActivityDetail: React.FC = () => {
       <Dialog open={openFeedbackDialog} onClose={handleCloseFeedbackDialog} maxWidth="sm" fullWidth>
         <DialogTitle>Provide Feedback</DialogTitle>
         <DialogContent>
-          <Box sx={{ mt: 2 }}>
+          <div className="mt-4">
             <Typography variant="subtitle1" gutterBottom>
               How would you rate this activity?
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, my: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <div className="flex items-center gap-2 my-2">
+              <div className="flex items-center gap-2">
                 <Rating
                   name="rating"
                   value={feedbackData.rating / 2} // Convert to 0-5 scale for display
-                  onChange={(event, newValue) => {
-                    handleRatingChange(event, newValue * 2); // Convert back to 0-10 scale
-                  }}
+                  onChange={(event, newValue) => handleRatingChange(event, (newValue ?? 0) * 2)}
                   precision={0.5}
                   max={5}
                   size="large"
@@ -874,11 +873,11 @@ const ActivityDetail: React.FC = () => {
                     <FaStar style={{ color: '#ffb400' }} size={32} />
                   }
                 />
-                <Typography variant="h6" sx={{ minWidth: 60 }}>
+                <span className="text-lg font-semibold min-w-[60px]">
                   {feedbackData.rating.toFixed(1)}/10
-                </Typography>
-              </Box>
-            </Box>
+                </span>
+              </div>
+            </div>
             
             <TextField
               fullWidth
@@ -904,7 +903,7 @@ const ActivityDetail: React.FC = () => {
                 {feedbackSuccess}
               </Alert>
             )}
-          </Box>
+          </div>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={handleCloseFeedbackDialog} disabled={isSubmittingFeedback}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   Box,
   Paper,
@@ -11,17 +11,17 @@ import {
   Typography,
   Alert,
   CircularProgress,
-} from '@mui/material';
-import { useParams } from 'react-router-dom';
+} from "@mui/material";
+import { useParams } from "react-router-dom";
 
 const OrganizationInformation: React.FC = () => {
   const { id } = useParams();
   const [organizationInfo, setOrganizationInfo] = useState({
     id: id,
-    organization_name: '',
-    organization_type: '',
-    representative_email: '',
-    representative_phone: '',
+    organization_name: "",
+    organization_type: "",
+    representative_email: "",
+    representative_phone: "",
   });
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<any>(null);
@@ -35,68 +35,74 @@ const OrganizationInformation: React.FC = () => {
 
   const fetchOrganizationInfo = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`http://localhost:8080/organizations/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(
+        `http://localhost:8080/organizations/${id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
       const data = await response.json();
       if (data.status_code === 200) {
         setOrganizationInfo(data.data);
       } else {
-        setError('Failed to fetch organization information');
+        setError("Failed to fetch organization information");
       }
     } catch (err) {
-      setError('Network error');
+      setError("Network error");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange: React.FC<any> = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setOrganizationInfo(prev => ({
+    setOrganizationInfo((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccess(false);
 
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`http://localhost:8080/organizations/update`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(organizationInfo),
-      });
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(
+        `http://localhost:8080/organizations/update`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(organizationInfo),
+        }
+      );
 
       const data = await response.json();
       if (data.status_code === 200) {
         setSuccess(true);
       } else {
-        setError('Failed to update organization information');
+        setError("Failed to update organization information");
       }
     } catch (err) {
-      setError('Network error');
+      setError("Network error");
     }
   };
 
   if (loading) {
     return (
-      <Box className="flex justify-center items-center h-screen">
+      <Box className="flex justify-center items-center h-screen" sx={{ width: '100%', height: '100vh' }}> 
         <CircularProgress />
       </Box>
     );
-  }
+  } 
 
   return (
     <Box className="p-6">
@@ -132,7 +138,9 @@ const OrganizationInformation: React.FC = () => {
             <Select
               name="organization_type"
               value={organizationInfo.organization_type}
-              onChange={handleChange}
+              onChange={(e) =>
+                handleChange(e as React.ChangeEvent<HTMLInputElement>)
+              }
               required
             >
               <MenuItem value="CLUB">Club</MenuItem>
@@ -177,4 +185,3 @@ const OrganizationInformation: React.FC = () => {
 };
 
 export default OrganizationInformation;
-

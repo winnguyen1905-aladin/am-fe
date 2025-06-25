@@ -1,0 +1,1 @@
+{"root":["../../src/services/accountservice.ts","../../src/services/activitystatisticsservice.ts","../../src/services/notificationservice.ts","../../src/services/organizationstatisticsservice.ts","../../src/services/statisticsservice.ts","../../src/services/studentstatisticsservice.ts","../../src/utils/caseconverter.ts"],"errors":true,"version":"5.8.3"}

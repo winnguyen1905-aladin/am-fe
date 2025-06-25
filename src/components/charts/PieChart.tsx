@@ -4,7 +4,27 @@ import { Box, Typography } from '@mui/material';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658', '#8dd1e1'];
 
-const CustomTooltip = ({ active, payload }) => {
+interface TooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    name: string;
+    value: number;
+    payload: {
+      percentage?: number;
+    };
+  }>;
+}
+
+interface PieChartProps {
+  data: Array<{
+    [key: string]: any;
+  }>;
+  title: string;
+  dataKey?: string;
+  nameKey?: string;
+}
+
+const CustomTooltip: React.FC<TooltipProps> = ({ active, payload }) => {
   if (active && payload && payload.length) {
     return (
       <Box sx={{ bgcolor: 'background.paper', p: 2, border: '1px solid #ccc', borderRadius: 1 }}>
@@ -18,7 +38,7 @@ const CustomTooltip = ({ active, payload }) => {
   return null;
 };
 
-const PieChart = ({ data, title, dataKey = 'value', nameKey = 'name' }) => {
+const PieChart: React.FC<PieChartProps> = ({ data, title, dataKey = 'value', nameKey = 'name' }) => {
   // Calculate the total for percentage calculations
   const total = data.reduce((sum, entry) => sum + entry[dataKey], 0);
   

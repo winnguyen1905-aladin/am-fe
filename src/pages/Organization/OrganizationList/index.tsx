@@ -16,7 +16,7 @@ import {
   Typography,
   CircularProgress,
   Alert,
-  TablePagination,
+
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 
@@ -57,8 +57,8 @@ const OrganizationList: React.FC = () => {
     setError(null);
     try {
       const queryParams = new URLSearchParams({
-        page: page - 1, // API uses 0-based pagination
-        size: searchParams.size,
+        page: (page - 1).toString(), // API uses 0-based pagination
+        size: searchParams.size.toString(),
         ...(searchParams.name && { name: searchParams.name }),
         ...(searchParams.organizationType && { organizationType: searchParams.organizationType }),
       });
@@ -93,7 +93,7 @@ const OrganizationList: React.FC = () => {
     fetchOrganizations();
   }, [page, searchParams]);
 
-  const handleSearch: React.FC<any> = (event) => {
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPage(1); // Reset to first page when searching
   };
@@ -148,7 +148,6 @@ const OrganizationList: React.FC = () => {
       <Box className="space-y-4">
         {/* Table Container */}
         <StyledTableContainer
-          component={Paper}
           className="rounded-2xl overflow-hidden bg-white dark:bg-slate-800"
         >
           <Table>
@@ -194,7 +193,7 @@ const OrganizationList: React.FC = () => {
           <Pagination
             count={totalPages}
             page={page}
-            onChange={(event, newPage) => setPage(newPage)}
+            onChange={(_event, newPage) => setPage(newPage)}
             color="primary"
             className="bg-white p-2 rounded-lg shadow-sm"
             showFirstButton
@@ -212,7 +211,7 @@ const OrganizationList: React.FC = () => {
               onChange={(e) => {
                 setSearchParams(prev => ({
                   ...prev,
-                  size: e.target.value
+                  size: Number(e.target.value)
                 }));
                 setPage(1);
               }}

@@ -38,9 +38,9 @@ const Dashboard: React.FC = () => {
         
         let data;
         if (timePeriod === 'all') {
-          data = await organizationStatisticsService.getOrganizationStatistics(orgId);
+          data = await organizationStatisticsService.getOrganizationStatistics(Number(orgId));
         } else {
-          data = await organizationStatisticsService.getTimePeriodStatistics(orgId, timePeriod);
+          data = await organizationStatisticsService.getTimePeriodStatistics(Number(orgId), timePeriod);
         }
         
         setStats(data);
@@ -57,7 +57,7 @@ const Dashboard: React.FC = () => {
   }, [organizationId, timePeriod]);
 
   // Format data for charts
-  const prepareActivityStatusData: React.FC = () => {
+  const prepareActivityStatusData = () => {
     if (!stats) return [];
     
     return [
@@ -68,7 +68,7 @@ const Dashboard: React.FC = () => {
     ];
   };
 
-  const prepareCategoryData: React.FC = () => {
+  const prepareCategoryData = () => {
     if (!stats || !stats.activitiesByCategory) return [];
     
     return Object.entries(stats.activitiesByCategory).map(([category, count]) => ({
@@ -77,7 +77,7 @@ const Dashboard: React.FC = () => {
     }));
   };
 
-  const prepareMonthlyData: React.FC = () => {
+  const prepareMonthlyData = () => {
     if (!stats || !stats.activitiesByMonth) return [];
     
     return Object.entries(stats.activitiesByMonth).map(([month, count]) => ({
@@ -87,10 +87,10 @@ const Dashboard: React.FC = () => {
     }));
   };
 
-  const prepareTopActivitiesData: React.FC = () => {
+  const prepareTopActivitiesData = () => {
     if (!stats || !stats.topActivities) return [];
     
-    return stats.topActivities.map(activity => ({
+    return stats.topActivities.map((activity: any) => ({
       id: activity.activityId,
       name: activity.activityName,
       participants: activity.participantCount,
@@ -99,10 +99,10 @@ const Dashboard: React.FC = () => {
     }));
   };
 
-  const prepareBestRatedActivitiesData: React.FC = () => {
+  const prepareBestRatedActivitiesData = () => {
     if (!stats || !stats.bestRatedActivities) return [];
     
-    return stats.bestRatedActivities.map(activity => ({
+    return stats.bestRatedActivities.map((activity: any) => ({
       id: activity.activityId,
       name: activity.activityName,
       rating: activity.averageRating,
@@ -114,15 +114,15 @@ const Dashboard: React.FC = () => {
   // Column definitions for tables
   const topActivitiesColumns = [
     { id: 'name', label: 'Activity Name' },
-    { id: 'participants', label: 'Participants', align: 'right' },
+    { id: 'participants', label: 'Participants', align: 'right' as const },
     { id: 'category', label: 'Category' },
     { id: 'status', label: 'Status' }
   ];
 
   const bestRatedColumns = [
     { id: 'name', label: 'Activity Name' },
-    { id: 'rating', label: 'Rating', align: 'center' },
-    { id: 'feedbacks', label: 'Feedback Count', align: 'right' },
+    { id: 'rating', label: 'Rating', align: 'center' as const },
+    { id: 'feedbacks', label: 'Feedback Count', align: 'right' as const },
     { id: 'category', label: 'Category' }
   ];
 
@@ -133,7 +133,7 @@ const Dashboard: React.FC = () => {
       </Typography>
       
       {loading ? (
-        <Box display="flex" justifyContent="center" my={4}>
+        <Box display="flex" justifyContent="center" my={4} sx={{ width: '100%', height: '100vh' }}>
           <CircularProgress />
         </Box>
       ) : error ? (

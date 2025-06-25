@@ -4,7 +4,33 @@ import { Box, Typography } from '@mui/material';
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
 
-const CustomTooltip = ({ active, payload, label }) => {
+interface TooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    name: string;
+    value: number;
+    color: string;
+  }>;
+  label?: string;
+}
+
+interface BarConfig {
+  dataKey: string;
+  name?: string;
+  color?: string;
+}
+
+interface BarChartProps {
+  data: Array<{
+    [key: string]: any;
+  }>;
+  title: string;
+  xAxisDataKey?: string;
+  bars?: BarConfig[];
+  layout?: 'vertical' | 'horizontal';
+}
+
+const CustomTooltip: React.FC<TooltipProps> = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
       <Box sx={{ bgcolor: 'background.paper', p: 2, border: '1px solid #ccc', borderRadius: 1 }}>
@@ -20,7 +46,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-const BarChart = ({ 
+const BarChart: React.FC<BarChartProps> = ({ 
   data, 
   title, 
   xAxisDataKey = 'name',

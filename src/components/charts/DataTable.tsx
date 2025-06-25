@@ -12,7 +12,22 @@ import {
   Rating
 } from '@mui/material';
 
-const DataTable = ({ title, data, columns }) => {
+interface TableColumn {
+  id: string;
+  label: string;
+  align?: 'left' | 'center' | 'right';
+  format?: (value: any) => string | React.ReactNode;
+}
+
+interface DataTableProps {
+  title: string;
+  data: Array<{
+    [key: string]: any;
+  }>;
+  columns: TableColumn[];
+}
+
+const DataTable: React.FC<DataTableProps> = ({ title, data, columns }) => {
   return (
     <Box sx={{ width: '100%', mt: 2 }}>
       <Typography variant="h6" gutterBottom component="div">
