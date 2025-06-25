@@ -1,18 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, FormEvent, ChangeEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TextField, Button, Alert, Typography, Box, Paper } from '@mui/material';
 import { FaUser, FaLock, FaSignInAlt } from 'react-icons/fa';
 import 'tailwindcss/tailwind.css';
 
-const Login = () => {
+interface LoginFormData {
+  identify_code: string;
+  password: string;
+}
+
+interface LoginResponse {
+  status_code: number;
+  message?: string;
+  data?: {
+    access_token: string;
+    account: {
+      role: string;
+      [key: string]: any;
+    };
+  };
+}
+
+const Login: React.FC = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<LoginFormData>({
     identify_code: '',
     password: ''
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string>('');
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     try {
       const response = await fetch('http://localhost:8080/auth/login', {
@@ -23,9 +40,9 @@ const Login = () => {
         body: JSON.stringify(formData)
       });
 
-      const data = await response.json();
+      const data: LoginResponse = await response.json();
 
-      if (data.status_code === 200) {
+      if (data.status_code === 200 && data.data) {
         localStorage.setItem('access_token', data.data.access_token);
         localStorage.setItem('user', JSON.stringify(data.data.account));
         if (data.data.account.role === "ADMIN") navigate('/admin/dashboard');
@@ -40,7 +57,7 @@ const Login = () => {
     }
   };
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -79,7 +96,7 @@ const Login = () => {
           </Alert>
         )}
 
-        <Box className="space-y-6">
+        <Box component="form" onSubmit={handleSubmit} className="space-y-6">
           <Box className="flex items-center space-x-2">
             <FaUser className="text-gray-500" />
             <TextField
@@ -119,7 +136,7 @@ const Login = () => {
             fullWidth
             variant="contained"
             color="primary"
-            onClick={handleSubmit}
+            type="submit"
             startIcon={<FaSignInAlt />}
             className="py-3 rounded-lg bg-blue-600 hover:bg-blue-700 transition duration-200"
           >
@@ -190,4 +207,4 @@ const Login = () => {
   );
 };
 
-export default Login;
+export default Login; 

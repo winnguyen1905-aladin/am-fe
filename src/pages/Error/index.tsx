@@ -1,9 +1,14 @@
 import React from 'react';
-import { Link, useRouteError } from 'react-router-dom';
+import { Link, useRouteError, isRouteErrorResponse } from 'react-router-dom';
 import './error.css';
 
-const ErrorPage = () => {
-  const error = useRouteError();
+interface RouteError {
+  statusText?: string;
+  message?: string;
+}
+
+const ErrorPage: React.FC = () => {
+  const error = useRouteError() as RouteError;
 
   return (
     <div className="error-container">
@@ -21,4 +26,4 @@ const ErrorPage = () => {
   );
 };
 
-export default ErrorPage;
+export default ErrorPage; 

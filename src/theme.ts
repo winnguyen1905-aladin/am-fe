@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles';
+import { ThemeOptions } from '@mui/material/styles/createTheme';
 
-const theme = createTheme({
+const themeOptions: ThemeOptions = {
   palette: {
     primary: {
       main: '#2c3e50',
@@ -37,28 +38,9 @@ const theme = createTheme({
         },
       },
     },
-    MuiDatePicker: {
-      styleOverrides: {
-        root: {
-          backgroundColor: 'white',
-        },
-      },
-    },
-    MuiTimePicker: {
-      styleOverrides: {
-        root: {
-          backgroundColor: 'white',
-        },
-      },
-    },
-    MuiDateTimePicker: {
-      styleOverrides: {
-        root: {
-          backgroundColor: 'white',
-        },
-      },
-    },
   },
-});
+};
+
+const theme = createTheme(themeOptions);
 
 export default theme; 

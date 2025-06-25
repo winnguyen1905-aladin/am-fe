@@ -264,11 +264,11 @@ const AdminLayout = () => {
           <Outlet />
         </main>
       </div>
-      
+
       {/* Account Management Modal */}
-      <AccountManagementModal 
-        open={accountModalOpen} 
-        onClose={() => setAccountModalOpen(false)} 
+      <AccountManagementModal
+        open={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
       />
     </>
   );
